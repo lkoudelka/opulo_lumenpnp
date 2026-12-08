@@ -458,6 +458,10 @@ next feeder, <i>&lt;&lt; Previous</i> back, double-click a row goes to that one;
 Feeders that are not Photon feeders (tray, strip) have no automatic check: camera round and <i>Set offset by
 hand</i> only.</p>
 """ + HELP["part_check"]["html"] + """
+<p><b>Feeder addresses at enable</b> (tick box, default on): each time the machine is enabled, OpenPnP's own Photon bus
+search runs (the same as <i>Machines &gt; Feeders &gt; Photon global config &gt; Search</i>; about 3 s for 48 feeders, no
+motion). Every feeder gets its current slot address; one that does not answer loses it, and an unknown feeder is added
+by OpenPnP. The OpenPnP log line "Lumen feeder-search" says what changed.</p>
 <p><b>Assign feeders (new board)</b>: """ + HELP["feeder_assist"]["html"].split("<p><b>Tab Assign feeders</b> (new board / panel): ", 1)[-1],
     "tips": {},
     "columns": {},
@@ -480,6 +484,9 @@ HELP["feeders"]["tips"].update({
                             "its LED white 3 times. No motion.",
     "only feeders of the open job": "Job feeders / Options: only the feeders whose part the open job places (default). "
                                     "Untick: every Photon feeder. Hidden rows are unticked.",
+    "search feeder addresses when the machine is enabled": "OpenPnP's Photon bus search (Photon global config > Search) "
+                                    "at every machine enable: slot addresses up to date, ~3 s, no motion. Logged as "
+                                    "'Lumen feeder-search'.",
 })
 HELP["feeders"]["columns"].update({
     "References": "Placements of the job this feeder serves (not placed first).",
@@ -501,19 +508,30 @@ an empty nozzle 0.04 mm). The median of the good picks in OpenPnP's log becomes 
 orientation OpenPnP's size check compares. With the <b>size check</b> on (BodySize, generous tolerance) an empty
 nozzle fails bottom vision and OpenPnP picks again. Note: the size is what the bottom camera sees (e.g. only the leads
 of a SOD-323), which is right for this check.</p>
-<p>A package with <b>no good picks</b> in the log yet (e.g. the job stopped on its first part with "width too
-large: nominal 0.000"): <i>Job Readiness &gt; Measure body size</i> measures one part with the bottom camera.</p>
+<p>A package with <b>no body size and no good picks</b> in the log yet (the Note says NO BODY SIZE; e.g. the job or a
+test placement stopped on its first part with "width too large: nominal 0.000"): select it and press
+<b>Measure body size...</b> - after you confirm, one part is fed and picked from its feeder, shown to the bottom camera
+5 times (nozzle turned 0 / 90 / 180 / 270 / 0 deg) and given back; only when the shots agree within 10 % is their
+median proposed, and it is applied only when you confirm (the same as <i>Job Readiness &gt; Measure body size</i>).
+No part at hand, or the shots disagree: <b>Set size by hand...</b> takes width x height in mm from the datasheet (what
+the bottom camera sees: leads included for SOT / QFP). <i>Orientation Setup</i> opens this window on such a package
+before a test placement.</p>
 <p><b>Vacuum</b>: <i>Measure free air</i> turns the pump and the valve on for 1.5 s per nozzle (empty, no motion). The part-on
 high limit goes halfway between the highest good pick and free air. The <b>part-off check</b> (OpenPnP turns the vacuum
 on for the probing time after a place: a part still on the nozzle seals it) is proposed only where free air and a
 part on the nozzle are clearly apart; it adds that time to every placement, so it is not ticked by default.</p>
 <p>Data source: the current OpenPnP log (picks after the last nozzle tip change). Changes are saved with OpenPnP's
 configuration.</p>
-""" + MOVES % "none; <i>Measure free air</i> switches the vacuum on for 1.5 s per nozzle (no motion).",
+""" + MOVES % "none; <i>Measure free air</i> switches the vacuum on for 1.5 s per nozzle (no motion); <i>Measure body "
+                "size</i>: feed, pick, bottom camera, part back into its feeder (after you confirm).",
     "tips": {
         "Measure free air...": "Pump and valve on for 1.5 s per nozzle with the EMPTY nozzle, no motion: the free-air level and its "
                                "build-up (for the part-on and part-off proposals).",
         "Apply ticked...": "Lists every change, applies after your OK, logs old and new values.",
+        "Measure body size...": "Selected package: one part fed and picked, 5 bottom-camera shots (0/90/180/270/0 deg), "
+                                "part back into its feeder; the median is applied after you confirm.",
+        "Set size by hand...": "Selected package: type its body size, width x height in mm (e.g. 1.6 x 0.8), as the "
+                               "bottom camera sees it at 0 deg.",
         "Close": "Close the window (nothing changes).",
         "size check on": "Switch OpenPnP's bottom-vision size check to BodySize with a generous tolerance in the vision "
                          "settings the job's parts use.",
@@ -611,6 +629,10 @@ board): the part is picked up again afterwards.</p>
 <p>At the first trial with a nozzle / tip after OpenPnP started, OpenPnP's <b>nozzle tip calibration</b> (runout and
 rotation offset, over the bottom camera) runs for that nozzle - also N2 - even if an older result is stored. Later
 trials in the same session use it. If calibration is switched off for the tip, the photo panel says so in red.</p>
+<p><b>Package without body size</b> (the list says NO BODY SIZE): when the part's bottom vision checks the size,
+OpenPnP would stop before the place ("width too large: nominal 0.000"). <i>Start</i> then offers <i>Preflight &gt; Pick
+safety</i> on that package: measure it with the bottom camera (5 shots, median, you confirm) or set it by hand; then
+start again. Without <i>Bottom vision alignment</i> the size is not needed.</p>
 <p>In the photo: the <b>red dot</b> = pin 1 of the <b>part</b> (click it; preset only when a golden sample of the package
 recognises the turn), the <b>green ring</b> = pin 1 of the <b>board</b> (from CAD; switch the click mode and move it if the
 silkscreen / pad 1 says otherwise). Light pads = CAD pads at the placement rotation (red = pad 1).
