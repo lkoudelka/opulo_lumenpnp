@@ -23,6 +23,8 @@ It is meant mainly for the **bigger, polarised parts**, where the orientation ma
 
 **Nozzle tip calibration:** at the first trial with a nozzle / tip after OpenPnP started, OpenPnP's own nozzle tip calibration (runout and rotation offset, over the bottom camera) runs for that nozzle, also N2, even if an older result is stored. Later trials in the same session use it. If calibration is switched off for the tip, the photo panel says so in red.
 
+**Package without body size:** if the part's bottom vision checks the size, OpenPnP stops the test before the place with "width too large: nominal 0.000". The list marks such a part *NO BODY SIZE*. *Start* then opens *Preflight > Pick safety* on that package: measure it with the bottom camera (one part, 5 shots, median, you confirm), or set it by hand from the datasheet. Then start again. Without *Bottom vision alignment* the size is not needed.
+
 **The board must have no solder paste on these pads** (a bare or test board). The tool refuses to start until you tick that.
 
 ## The photo

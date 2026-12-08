@@ -1,6 +1,7 @@
 # Lumen start-up (linked by openpnp-lumen install.sh).  OpenPnP event "Startup" (main window shown).
 # 1. Safe homing.  2. Scripting engines pooled only while a job runs (lib/lumen/enginepool.py).
 # 3. Empty job at start -> offer to reopen the last job (board positions live in the job file).
+# 4. Each machine enable -> OpenPnP's Photon bus search (feeder slot addresses; lib/lumen/feedersearch.py).
 # Puts lib/lumen/homeguard.py in front of OpenPnP's Home (button, Machine > Home, hotkey): homed -> nozzles to
 # safe Z (and the visual home checked free of the calibration target) before G28; not homed -> the person confirms
 # nozzles up / target parked first.  machine.xml is not changed; remove the link to go back to plain Home.
@@ -28,6 +29,18 @@ except:
     try:
         from org.pmw.tinylog import Logger as _L
         _L.warn("Lumen engine pool automatic mode NOT installed: %s" % (_sys.exc_info()[1],))
+    except:
+        pass
+try:
+    from lumen import feedersearch as _fs, oppnp as _op
+    _fs.install(_C.get().getMachine(),
+                lambda _s=scripting: bool(_op.Settings(_s).get(_fs.SETTING, True)))   # re-read: Feeders tick box
+    if _C.get().getMachine().isEnabled():          # already enabled before this hook ran
+        _fs._listener[0].machineEnabled(_C.get().getMachine())
+except:
+    try:
+        from org.pmw.tinylog import Logger as _L
+        _L.warn("Lumen feeder search on enable NOT installed: %s" % (_sys.exc_info()[1],))
     except:
         pass
 try:

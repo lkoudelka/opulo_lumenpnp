@@ -127,5 +127,23 @@ after = oppnp.run_machine_task(machine, align)
 check("... after applying the measured %.2f x %.2f mm: OpenPnP aligns the part (placement at 90 deg)" % (s0["w"], s0["h"]),
       after == "aligned", after)
 check("tray count unchanged after both trials", tray.getFeedCount() == 1, tray.getFeedCount())
+
+# -- shared windows (lumen.sizemeasureui, Job Readiness / Pick safety / Orientation Setup): the parts without Swing
+from lumen import sizemeasureui
+for text, want in (("1.6 x 0.8", (1.6, 0.8)), ("1.6x0.8", (1.6, 0.8)), ("1,6 X 0,8 mm", (1.6, 0.8)), ("2 1.25", (2.0, 1.25)),
+                   (".8 * .5", (0.8, 0.5)), ("1.6", None), ("0 x 1", None), ("abc", None), ("300 x 1", None)):
+    got = sizemeasureui.parse_size(text)
+    check("size typed by hand %r -> %s" % (text, want), got == want, got)
+check("body_size of the measured package", abs(sizemeasureui.body_size(pk)[0] - s0["w"]) < 1e-6, sizemeasureui.body_size(pk))
+check("missing_size_blocks: size known -> False", not sizemeasureui.missing_size_blocks(part))
+picksafety.apply_size(pk, 0.0, 0.0)
+check("missing_size_blocks: no size + BodySize check -> True (Orientation Setup offers Pick safety)",
+      sizemeasureui.missing_size_blocks(part))
+src = sizemeasureui.source(machine, [None, part])
+check("source: the part's enabled feeder and an empty compatible nozzle", src[1] == tray and src[2] is not None, src)
+tray.setEnabled(False)
+src = sizemeasureui.source(machine, [part])
+check("source: no enabled feeder -> reason, nothing to measure with", src[0] is None and "feeder" in src[3], src[3])
+tray.setEnabled(True)
 _Sys.out.println("\n%d/%d checks passed" % (sum(results), len(results)))
 _Sys.exit(0 if all(results) else 1)

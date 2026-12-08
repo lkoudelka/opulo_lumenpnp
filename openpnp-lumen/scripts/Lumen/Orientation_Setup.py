@@ -18,6 +18,9 @@
 # (board WITHOUT solder paste), photographed with the top camera, you mark pin 1 of the part (and of
 # the board) in the photo, then the part is picked up again and recycled into its feeder
 # (Photon: SkipNext; strip / tray: feed count - 1; lumen.testplace).
+# A part whose package has no body size while its bottom vision checks the size would stop before the place
+# ("width too large: nominal 0.000"): the list says NO BODY SIZE and the test opens Preflight's Pick safety on that
+# package first (measure it with the bottom camera, 5 shots, median - or set it by hand).
 from __future__ import absolute_import, division, print_function
 
 import math
@@ -36,6 +39,10 @@ import lumen.orientation
 import lumen.inspect
 import lumen.testplace
 import lumen.zoomview
+import lumen.picksafety
+import lumen.sizemeasure
+import lumen.sizemeasureui
+import lumen.picksafetyui
 reload(lumen.oppnp)
 reload(lumen.helptext)
 reload(lumen.uihelp)
@@ -44,7 +51,11 @@ reload(lumen.orientation)
 reload(lumen.inspect)
 reload(lumen.testplace)
 reload(lumen.zoomview)
-from lumen import jobinfo, oppnp
+reload(lumen.picksafety)
+reload(lumen.sizemeasure)
+reload(lumen.sizemeasureui)
+reload(lumen.picksafetyui)
+from lumen import jobinfo, oppnp, picksafetyui, sizemeasureui
 from lumen import testplace as tp
 from lumen import orientation as ori
 from lumen.oppnp import JavaException
@@ -459,6 +470,8 @@ class TestDialog(object):
         feeder = self.row["feeder"]
         if pl is None:
             JOptionPane.showMessageDialog(self.frame, "The job has no placement of %s." % self.row["part_id"])
+            return False
+        if self.owner.need_size([self.row], self.align.isSelected()):
             return False
         probs = tp.problems(machine, bl, pl, feeder, nz)
         if not self.nopaste.isSelected():
@@ -1092,6 +1105,8 @@ class OrientationSetup(object):
                 if not cad_dot and matters is not False:
                     x["why"] = self.why_unknown(x, unver, fkey, self.board_srcs)
                     st = "CAD pin 1 NOT DETECTED: %s" % x["why"]
+                if sizemeasureui.missing_size_blocks(part):
+                    st = "NO BODY SIZE (Test placement: measure it first); " + st
                 x["need"], x["status"] = need, note + st
                 rows.append(x)
         self.all_rows = rows
@@ -1140,6 +1155,33 @@ class OrientationSetup(object):
             return None
         self._tests = [(x["part_id"], x["feeder"]) for x in rows[1:]]
         return TestDialog(self, rows[0], self._next_test)
+
+    def need_size(self, rows, align=True):
+        """Packages without body size whose bottom vision checks the size: OpenPnP would stop the test before the
+        place.  Offer Pick safety on the first one (measure / set by hand).  True = do not start now."""
+        if not align:
+            return False
+        miss = []
+        for x in rows:
+            pk = x["part"].getPackage() if x.get("part") is not None else None
+            if sizemeasureui.missing_size_blocks(x.get("part")) and pk.getId() not in [p.getId() for p, _ in miss]:
+                miss.append((pk, x["part_id"]))
+        if not miss:
+            return False
+        names = ", ".join("%s (%s)" % (pk.getId(), pid) for pk, pid in miss)
+        self.log("test placement: no body size for %s - Pick safety offered" % names)
+        a = JOptionPane.showOptionDialog(
+            self.frame, "No body size for package %s.\n\nOpenPnP's bottom vision checks the part size and would stop "
+            "the test placement before the place\n(\"width too large: nominal 0.000\").\n\nOpen Pick safety to measure "
+            "it (bottom camera, 5 shots, median) or set it by hand?" % names, "Package without body size",
+            JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, None, ["Open Pick safety...", "Cancel"],
+            "Open Pick safety...")
+        if a == 0:
+            pk, pid = miss[0]
+            self.safety = picksafetyui.PickSafety(
+                machine, gui, scripting, self.frame, self.log, focus_package=pk.getId(),
+                prompt="Package %s (part %s) has no body size: the test placement needs it." % (pk.getId(), pid))
+        return True
 
     def _next_test(self):
         while getattr(self, "_tests", None):

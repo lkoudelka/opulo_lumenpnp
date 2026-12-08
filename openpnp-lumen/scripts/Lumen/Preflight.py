@@ -25,6 +25,9 @@ import lumen.machinecal
 import lumen.homeguard
 import lumen.lastjob
 import lumen.picksafety
+import lumen.sizemeasure
+import lumen.testplace
+import lumen.sizemeasureui
 import lumen.picksafetyui
 reload(lumen.photon)
 reload(lumen.oppnp)
@@ -38,6 +41,9 @@ reload(lumen.machinecal)
 reload(lumen.homeguard)
 reload(lumen.lastjob)
 reload(lumen.picksafety)
+reload(lumen.sizemeasure)
+reload(lumen.testplace)
+reload(lumen.sizemeasureui)
 reload(lumen.picksafetyui)
 from lumen import homeguard, jobinfo, lastjob, machinecal, oppnp, photon, picksafetyui
 from lumen.oppnp import JavaException

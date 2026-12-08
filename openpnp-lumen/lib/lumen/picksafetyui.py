@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
 """Preflight > Pick safety: learned body sizes + size check, vacuum part-on / part-off limits (lumen.picksafety).
-Everything is a proposal in a table; only the ticked rows change, after a confirmation that lists them."""
+Everything is a proposal in a table; only the ticked rows change, after a confirmation that lists them.
+A package with no body size and no good picks yet: Measure body size... (bottom camera, 5 shots, median) or Set size by
+hand... (lumen.sizemeasureui).  Orientation Setup opens this window on such a package (focus_package)."""
 from __future__ import absolute_import, division, print_function
 
 import os
 
-from lumen import jobinfo, oppnp, picksafety as ps
+from lumen import jobinfo, oppnp, sizemeasureui, picksafety as ps
 from lumen.oppnp import JavaException
 
 from java.awt import BorderLayout, Dimension, FlowLayout, GridLayout
@@ -71,9 +73,12 @@ def size_rows(job, machine, learned):
         l = learned.get(pid) or {"n": 0, "empties": 0, "ok": False, "why": "never picked in the current log"}
         differs = l["ok"] and (now[0] <= 0 or now[1] <= 0 or abs(now[0] - l["w"]) > 0.25 * l["w"]
                                or abs(now[1] - l["h"]) > 0.25 * l["h"])
-        rows.append({"package": pk, "id": pid, "parts": sorted(parts), "learned": l, "now": now,
+        nosize = now[0] <= 0 or now[1] <= 0
+        rows.append({"package": pk, "id": pid, "parts": sorted(parts), "learned": l, "now": now, "nosize": nosize,
                      "apply": bool(differs), "apply_ok": bool(l["ok"]),
-                     "note": (l["why"] + ("" if differs or not l["ok"] else "; the body size already fits")
+                     "note": (("NO BODY SIZE: Measure body size... or Set size by hand...; " if nosize and not l["ok"]
+                               else "")
+                              + l["why"] + ("" if differs or not l["ok"] else "; the body size already fits")
                               + ("; %d EMPTY pick(s) seen (accepted by bottom vision)" % l["empties"] if l["empties"] else ""))})
     return rows
 
@@ -99,7 +104,7 @@ def vacuum_rows(machine, parsed, free=None):
 
 
 class PickSafety(object):
-    def __init__(self, machine, gui, scripting, parent, log):
+    def __init__(self, machine, gui, scripting, parent, log, focus_package=None, prompt=None):
         self.machine, self.gui, self.log, self.parent = machine, gui, log, parent
         self.config_dir = str(scripting.getScriptsDirectory().getParent())
         self.free = {}
@@ -117,7 +122,7 @@ class PickSafety(object):
                                                _wh(x["learned"].get("w"), x["learned"].get("h")),
                                                str(x["learned"]["n"]), str(x["learned"]["empties"]),
                                                _wh(*x["now"]), x["note"]], {0: "apply"})
-        st = JTable(self.smodel)
+        st = self.stable = JTable(self.smodel)
         for i, w in enumerate((45, 200, 220, 120, 70, 75, 110, 520)):
             st.getColumnModel().getColumn(i).setPreferredWidth(w)
         sp = JScrollPane(st)
@@ -125,7 +130,13 @@ class PickSafety(object):
         p1.setBorder(BorderFactory.createTitledBorder("Body sizes from bottom vision (an empty nozzle then fails the size check)"))
         p1.add(sp, BorderLayout.CENTER)
         self.check_box = JCheckBox("size check on: BodySize, tolerance %d %%" % ps.TOLERANCE_PERCENT, True)
-        p1.add(self.check_box, BorderLayout.SOUTH)
+        sb = JPanel(BorderLayout())
+        sb.add(self.check_box, BorderLayout.WEST)
+        sbb = JPanel(FlowLayout(FlowLayout.RIGHT, 4, 0))
+        sbb.add(JButton("Measure body size...", actionPerformed=lambda e: self.measure_size()))
+        sbb.add(JButton("Set size by hand...", actionPerformed=lambda e: self.size_by_hand()))
+        sb.add(sbb, BorderLayout.EAST)
+        p1.add(sb, BorderLayout.SOUTH)
         mid.add(p1)
         self.vmodel = _Model(VCOLS, lambda x: [None, "%s / %s" % (x["nozzle"].getName(), x["tip"].getName()),
                                                "%d: %.0f..%.0f" % (len(x["levels"]), min(x["levels"]), max(x["levels"]))
@@ -158,6 +169,8 @@ class PickSafety(object):
         f.pack()
         f.setLocationRelativeTo(parent)
         f.setVisible(True)
+        if focus_package is not None:
+            self.focus(focus_package, prompt)
 
     def load(self, lines=None):
         """Read OpenPnP's log (or the given lines) and fill both tables."""
@@ -180,6 +193,67 @@ class PickSafety(object):
         self.check_box.setText("size check on: BodySize, tolerance %d %% (bottom-vision settings %s)" % (
             ps.TOLERANCE_PERCENT, ", ".join("%s: %s" % (k, str(s.getCheckPartSizeMethod()))
                                             for k, (s, parts) in sorted(self.settings.items())) or "-"))
+
+    # -- body size of one package: select it, measure it or type it ------------------------------
+    def focus(self, package_id, prompt=None):
+        """Select the package's row; with a prompt, ask at once how to get its size."""
+        from javax.swing import JOptionPane
+        i = [k for k, x in enumerate(self.smodel.rows) if x["id"] == package_id]
+        if not i:
+            self.info.setText("Package %s is not used by the open job." % package_id)
+            return
+        self.stable.setRowSelectionInterval(i[0], i[0])
+        self.stable.scrollRectToVisible(self.stable.getCellRect(i[0], 0, True))
+        if not prompt:
+            return
+        self.info.setText("<html><b>%s</b></html>" % prompt)
+        a = JOptionPane.showOptionDialog(self.frame, prompt + "\n\nMeasure it now with the bottom camera (one part, 5 "
+                                         "shots, median, you confirm), or type it from the datasheet?",
+                                         "Package without body size", JOptionPane.DEFAULT_OPTION,
+                                         JOptionPane.QUESTION_MESSAGE, None,
+                                         ["Measure body size...", "Set size by hand...", "Later"], "Measure body size...")
+        if a == 0:
+            self.measure_size()
+        elif a == 1:
+            self.size_by_hand()
+
+    def selected_package(self):
+        from javax.swing import JOptionPane
+        i = self.stable.getSelectedRow()
+        if i < 0:
+            JOptionPane.showMessageDialog(self.frame, "Select a package in the body size table.")
+            return None
+        return self.smodel.rows[self.stable.convertRowIndexToModel(i)]
+
+    def measure_size(self):
+        from javax.swing import JOptionPane
+        from org.openpnp.model import Configuration
+        x = self.selected_package()
+        if x is None:
+            return
+        cfg = Configuration.get()
+        part, feeder, nozzle, why = sizemeasureui.source(self.machine, [cfg.getPart(p) for p in x["parts"]])
+        if part is None:
+            JOptionPane.showMessageDialog(self.frame, "Cannot measure %s: %s.\nSet size by hand... takes it from the "
+                                          "datasheet." % (x["id"], why))
+            return
+        if not self.machine.isHomed():
+            JOptionPane.showMessageDialog(self.frame, "Home the machine first (nozzles up, visual home free of the disc).")
+            return
+        sizemeasureui.measure(self.machine, self.gui, self.frame, part, feeder, nozzle, self.log,
+                              done=self.size_done, status=self.info.setText)
+
+    def size_by_hand(self):
+        x = self.selected_package()
+        if x is not None and sizemeasureui.set_by_hand(self.frame, x["package"], self.log) is not None:
+            self.size_done("body size of package %s set by hand" % x["id"])
+
+    def size_done(self, text):
+        sel = self.stable.getSelectedRow()
+        self.load()
+        if 0 <= sel < self.stable.getRowCount():
+            self.stable.setRowSelectionInterval(sel, sel)
+        self.info.setText(text)
 
     def measure(self):
         """Free air per nozzle: vacuum on with the empty nozzle, no motion."""

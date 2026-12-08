@@ -18,6 +18,8 @@
 # feeder's typical good pick; clearly closer to free air (edge pick) -> the next feed of that feeder
 # runs the camera re-centring check.  Thresholds per nozzle tip in vacuum counts.
 # "Go to pick location" moves the top camera over the clicked feeder; "Identify" blinks its LED.
+# "search feeder addresses when the machine is enabled" (default on): OpenPnP's Photon bus search runs at every enable
+# (lumen.feedersearch, installed by Events/Startup).
 from __future__ import absolute_import, division, print_function
 
 import os
@@ -374,6 +376,11 @@ class PartCheck(object):
                          lumen.helptext.HELP["feeders"]["tabs"]["Assign feeders (new board)"])
         root.add(self.tabs, BorderLayout.CENTER)
         b2 = JPanel(FlowLayout(FlowLayout.RIGHT))
+        self.search_on_enable = JCheckBox("search feeder addresses when the machine is enabled",
+                                          bool(self.settings.get("feeder_search_on_enable", True)))
+        self.search_on_enable.addActionListener(
+            lambda e: self.settings.set("feeder_search_on_enable", bool(self.search_on_enable.isSelected())))
+        b2.add(self.search_on_enable)
         self.job_only = JCheckBox("only feeders of the open job", bool(self.settings.get("part_check_job_only", True)))
         self.job_only.addActionListener(lambda e: self.apply_filter())
         b2.add(self.job_only)

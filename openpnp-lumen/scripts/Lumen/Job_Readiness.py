@@ -26,6 +26,7 @@ import lumen.gotofix
 import lumen.picksafety
 import lumen.testplace
 import lumen.sizemeasure
+import lumen.sizemeasureui
 reload(lumen.photon)
 reload(lumen.oppnp)
 reload(lumen.helptext)
@@ -37,7 +38,8 @@ reload(lumen.gotofix)
 reload(lumen.picksafety)
 reload(lumen.testplace)
 reload(lumen.sizemeasure)
-from lumen import feedercheck, gotofix, jobinfo, lastjob, oppnp, photon, picksafety, sizemeasure, testplace
+reload(lumen.sizemeasureui)
+from lumen import feedercheck, gotofix, jobinfo, lastjob, oppnp, photon, picksafety, sizemeasure, sizemeasureui, testplace
 from lumen.oppnp import JavaException
 
 from java.awt import BorderLayout, Color, Dimension, FlowLayout
@@ -290,59 +292,11 @@ class Readiness(object):
             JOptionPane.showMessageDialog(self.frame, "%s: no EMPTY nozzle with a nozzle tip of package %s loaded (no "
                                           "automatic tip change)." % (x["part_id"], pkg.getId()))
             return
-        nozzle = noz[0]
         if not self.can_move():
             return
-        fp = pkg.getFootprint()
-        now = "%.2f x %.2f mm" % (fp.getBodyWidth(), fp.getBodyHeight()) if fp is not None else "none"
-        if JOptionPane.showConfirmDialog(self.frame, (
-                "Measure the body size of package %s (now %s) with the bottom camera?\n\n"
-                "One %s is fed and picked from %s (id %s) with %s, shown to the bottom camera 5 times\n"
-                "(nozzle turned 0 / 90 / 180 / 270 / 0 deg), then given back: %s.\n\n"
-                "Nothing is changed until you confirm the measured size." % (
-                    pkg.getId(), now, x["part_id"], feeder.getName(), feeder.getId(), nozzle.getName(),
-                    testplace.recycle_text(feeder.getClass().getSimpleName()))),
-                "Measure body size", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION:
-            return
-        self.info.setText("measuring %s with the bottom camera ..." % pkg.getId())
-
-        def work():
-            try:
-                res = oppnp.run_machine_task(machine, lambda: sizemeasure.measure(machine, part, feeder, nozzle,
-                                                                                   self.log))
-            except (Exception, JavaException) as e:
-                where = getattr(e, "where", "")
-                text = "size measurement of %s failed: %s%s" % (pkg.getId(), e, (" - " + where) if where else "")
-                self.log(text)
-                oppnp.on_ui(lambda: (self.info.setText(text), JOptionPane.showMessageDialog(self.frame, text)))
-                return
-            oppnp.on_ui(lambda: self.confirm_size(x, pkg, res))
-        oppnp.in_background(work)
-
-    def confirm_size(self, x, pkg, res):
-        sm = res["summary"]
-        rows = "".join("<tr><td>%.0f&deg;</td><td>%s</td></tr>" % (s["angle"], "%.2f x %.2f mm" % (s["w"], s["h"])
-                       if s.get("w") is not None else "failed: %s" % s.get("error", "")[:120]) for s in res["shots"])
-        html = ("<html><b>%s</b> (%s): bottom camera, 5 shots<br><table>%s</table><br>%s<br>Part: %s<br><br>"
-                % (pkg.getId(), x["part_id"], rows, sm["why"], res["back"]))
-        self.log("size measurement %s: %s -> %s" % (pkg.getId(), [(s["angle"], s.get("w"), s.get("h")) for s in
-                                                                    res["shots"]], sm))
-        if not sm["ok"]:
-            JOptionPane.showMessageDialog(self.frame, html + "Nothing applied.</html>", "Measure body size",
-                                          JOptionPane.WARNING_MESSAGE)
-            self.info.setText("size of %s not applied: %s" % (pkg.getId(), sm["why"]))
-            return
-        if JOptionPane.showConfirmDialog(self.frame, html + "Apply <b>%.2f x %.2f mm</b> (width x height) as the body "
-                                         "size of package %s?</html>" % (sm["w"], sm["h"], pkg.getId()),
-                                         "Measure body size", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION:
-            self.info.setText("size of %s measured (%.2f x %.2f mm), not applied" % (pkg.getId(), sm["w"], sm["h"]))
-            return
-        old = picksafety.apply_size(pkg, sm["w"], sm["h"])
-        text = "body size of package %s: %.2f x %.2f -> %.2f x %.2f mm (measured, confirmed)" % (
-            pkg.getId(), old[0], old[1], sm["w"], sm["h"])
-        self.log(text)
-        self.refresh()
-        self.info.setText(text)
+        sizemeasureui.measure(machine, gui, self.frame, part, feeder, noz[0], self.log,
+                              done=lambda text: (self.refresh(), self.info.setText(text)),
+                              status=self.info.setText, allow_paused=True)
 
     def copy_part(self):
         from java.awt import Toolkit
