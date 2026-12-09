@@ -257,15 +257,14 @@ from lumen import testplace as _tp
 check("photo: %d camera frames averaged (OpenCV), frame kept for the view" % _tp.PHOTO_FRAMES,
       dlg.res.get("frames") == _tp.PHOTO_FRAMES and dlg.res.get("frame") is not None
       and dlg.square.photo is dlg.res["frame"], dlg.res.get("frames"))
-dlg.enhance.setSelected(True)
-dlg.show_frame()
-enh = dlg.res.get("frame_enhanced")
-check("Enhance contrast: the view shows an enhanced copy of the same size, the saved photo is untouched",
-      enh is not None and enh is not dlg.res["frame"] and dlg.square.photo is enh
-      and enh.getWidth() == dlg.res["frame"].getWidth() and os.path.exists(dlg.res["image"]))
-dlg.enhance.setSelected(False)
-dlg.show_frame()
-check("Enhance off: the frame as taken again", dlg.square.photo is dlg.res["frame"])
+for v in _tp.VIEWS[1:]:
+    dlg.view.setSelectedItem(v)                       # the combo's action redraws
+    shown = dlg.square.photo
+    check("Photo view '%s': a computed copy of the same size is shown, the saved photo is untouched" % v,
+          shown is not None and shown is not dlg.res["frame"] and shown is dlg.res["views"][v]
+          and shown.getWidth() == dlg.res["frame"].getWidth() and os.path.exists(dlg.res["image"]))
+dlg.view.setSelectedItem(_tp.VIEWS[0])
+check("Photo view 'as taken': the frame as taken again", dlg.square.photo is dlg.res["frame"])
 check("Retake / Finish enabled, Start disabled while the part is on the board", dlg.finish_btn.isEnabled() and dlg.retake_btn.isEnabled()
       and not dlg.start_btn.isEnabled())
 check("CAD pin 1 from the OpenPnP package (pad 1 top-left) -> board mark preset BL at 90 deg, part mark still to click",

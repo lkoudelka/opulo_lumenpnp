@@ -31,7 +31,11 @@ It is meant mainly for the **bigger, polarised parts**, where the orientation ma
 
 - **Taken as** the average of 6 camera frames: less sensor noise and JPEG blocking, so faint marks stay visible. The top camera runs at 1920 x 1080 (its largest mode, about 94 pixels per mm).
 - **Shown** with the part filling about half of the square (2.2 x the body). The square is as large as the screen allows, and enlarging the window enlarges it. Wheel = zoom (in to the camera pixels, out to the whole frame), drag = pan, right click = fit.
-- ***Enhance contrast*** (display only) raises the local contrast: a faint cathode band, pin-1 dot or laser marking on a dark body shows better. The saved photo stays as taken. A mark that does not show even then is not visible to the camera under its light: check the part by eye.
+- **Photo view** (display only; the saved photo stays as taken):
+  - *as taken*;
+  - *more contrast*: local brightness contrast;
+  - *marking (colour)*: red minus blue, smoothed by about 0.05 mm and stretched over the body. Under the Lumen's light a laser-etched pin-1 dot, logo or text looks warmer than the mould compound but hardly brighter, so it is nearly invisible as taken and shows bright here (bench 2026-12-09, SGT65R65ALB: the dot is +14 in red, +1 in blue).
+- A mark that shows in no view is not visible to the camera under its light: check the part by eye.
 
 - **Red dot:** pin 1 of the **part**, which you click. It is preset only when a golden sample of the package clearly recognises the turn (make one in Placement Inspection, or tick *Save as golden sample* after a correct test).
 - **Green ring:** pin 1 of the **board**. It is preset from CAD (pin 1 at the placement rotation). If you see from the silkscreen dot or the pad-1 shape that CAD is wrong, switch the click mode and move it. Without CAD data, click it yourself.

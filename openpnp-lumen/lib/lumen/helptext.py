@@ -187,10 +187,13 @@ HELP["nozzle_cal"] = {
 ~2 mm off). Save the configuration afterwards to keep the new offsets.</p>
 <p>The calibration runs at <b>50 % machine speed</b> (slower if OpenPnP's speed is set lower); the previous speed is
 put back afterwards, also when the calibration stops.</p>
-<p><b>A nozzle turns at full speed although the speed is 50 %?</b> The window then shows a NOTE: the rotation axis has
-<i>Switch Linear &lt;-&gt; Rotational</i> ticked (Machine Setup &gt; Axes). The Lumen's Marlin turns A / B as rotational
-axes and applies the feed rate to the X/Y distance only, so a turn made together with a small X/Y move runs at the
-firmware's limit. Untick it on A and B (OpenPnP closed or Save Configuration) - it also applies to jobs.</p>
+<p><b>Nozzle turns are slowed in the firmware too.</b> The Lumen's Marlin turns A / B as rotational axes and applies the
+feed rate to the X/Y distance only; OpenPnP never sends less than its minimum feed rate (F600). A turn made together
+with a small X/Y correction (nozzle tip runout) would therefore run at the firmware's own limit whatever the speed. For
+the calibration the tool reads Marlin's limits (M201 / M203), lowers them for A / B to what OpenPnP uses for a pure turn
+at this speed, and puts the old values back afterwards, also when the calibration stops (the log shows both). If the
+firmware does not report its limits nothing is changed and the log says so. A NOTE in the window means a rotation axis
+still has <i>Switch Linear &lt;-&gt; Rotational</i> ticked: untick it (Machine Setup &gt; Axes).</p>
 """ + MOVES % "the nozzles <b>pick and place the target</b>; OpenPnP's routine picks / places it several times.",
     "tips": {
         "Target park spot X/Y:": "Where the target disc normally lies (camera position of its centre, mm). It is always returned here.",
@@ -646,9 +649,11 @@ photo, right click = fit again. Zooming out below the fit shows the whole camera
 with the part at about 2.2 x its size filling the square (the square is as large as the screen allows; a bigger window
 makes it bigger); further in, the camera's pixels are interpolated. Clicks set the marks at the zoomed position.</p>
 <p><b>Photo quality:</b> the photo is the average of several camera frames (less noise and JPEG blocking, so faint marks
-stay visible). <i>Enhance contrast</i> brings out a faint cathode band or pin-1 dot on a dark body (display only). The
-top camera has 1920 x 1080 pixels, about 94 per mm: a mark that is not in the photo even enhanced is not visible to the
-camera under its light - check the part by eye or with a magnifier.</p>
+stay visible). <b>Photo view</b> (display only): <i>more contrast</i> raises the local brightness contrast;
+<i>marking (colour)</i> shows red minus blue, smoothed and stretched over the body: a laser-etched pin-1 dot, logo or
+text looks warmer than the mould compound under the Lumen's light but hardly brighter, so it shows bright there while
+it is nearly invisible as taken. The top camera has 1920 x 1080 pixels, about 94 per mm: a mark that shows in no view is
+not visible to the camera under its light - check the part by eye or with a magnifier.</p>
 <p><b>Finish</b> picks the part up from the board in the same grip (corrected by where the camera found it) and, by
 <i>After the decision</i>, returns it to its feeder with OpenPnP's take-back: <b>Photon: back into its pocket, the next feed
 is skipped</b> (the tape does not move, the job picks this same part); strip / tray feeders: back into its pocket, feed count
@@ -672,8 +677,9 @@ status is not changed.</p>
         "Click marks pin 1 of the PART": "A click in the photo sets the red dot: the corner where the part's own pin-1 mark is.",
         "Click marks pin 1 of the BOARD": "A click in the photo moves the green ring: the corner where the board's pin-1 "
                                           "marking (silkscreen dot, pad 1 shape) is.",
-        "Enhance contrast": "Local contrast on the photo (display only) for faint marks on a dark body: cathode band, "
-                            "pin-1 dot, laser marking. The saved photo stays as taken.",
+        "Photo view": "How the photo is shown (the saved photo stays as taken): as taken; more contrast (local "
+                      "brightness contrast); marking (colour): red minus blue, smoothed - a laser-etched pin-1 dot, logo "
+                      "or text on a dark IC shows bright even when it is invisible as taken.",
         "Save as golden sample": "Only for a CORRECT part: Placement Inspection compares later placements of this "
                                            "package with this photo, and the next test placement can preset the part mark.",
         "Start test placement": "Feed, pick, align, place on the selected placement, photograph. Asks first.",
