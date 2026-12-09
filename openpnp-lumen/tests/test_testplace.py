@@ -96,5 +96,16 @@ check("a 14 mm QFP is bigger than the view -> warning", "camera view" in (tp.vie
       tp.view_check(14.0, 14.0, UPP, W, H))
 check("unknown body size -> no warning", tp.view_check(None, None, UPP, W, H) is None)
 
+print("photo crop (the square shows CROP_BODY x the body)")
+d4 = tp.crop_px(1.6, 1.2, UPP, W, H)
+check("0603 diode: 2.2 x 1.6 mm = 3.5 mm (326 px), was 3 x = 4.8 mm", d4 == int(2.2 * 1.6 / UPP), d4)
+check("the longer side counts (square QFN 5 x 5 and a 1 x 5 part alike)",
+      tp.crop_px(5.0, 5.0, UPP, W, H) == tp.crop_px(1.0, 5.0, UPP, W, H) == int(11.0 / UPP))
+check("tiny part: at least CROP_MIN_PX", tp.crop_px(0.4, 0.2, UPP, W, H) == tp.CROP_MIN_PX)
+check("big part: at most the short side of the image", tp.crop_px(14.0, 14.0, UPP, W, H) == H)
+check("unknown size: as a 1 mm body (2.2 mm -> CROP_MIN_PX)", tp.crop_px(None, None, UPP, W, H) == max(int(2.2 / UPP), tp.CROP_MIN_PX))
+r = 0.5 * max(1.6, 1.2) / (2.2 * 1.6)
+check("body corner inside the corner marks (0.36 of the square, dot radius 0.077)", r * 1.0 < 0.36 - 0.077, r)
+
 print("%d of %d checks passed" % (sum(results), len(results)))
 sys.exit(0 if all(results) else 1)

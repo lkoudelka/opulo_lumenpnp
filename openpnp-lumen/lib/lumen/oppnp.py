@@ -194,6 +194,21 @@ def at_speed(machine, speed, fn, log=print):
             log("machine speed back to %d %%" % round(old * 100))
 
 
+def rotation_axes_linear_on_controller(machine, nozzles=None):
+    """Names of the nozzles' rotation axes with 'Switch Linear <-> Rotational' ticked (OpenPnP then counts their
+    degrees in the feed rate of a move).  The Lumen's Marlin turns A / B as rotational axes (AXIS4/5_ROTATES):
+    there F applies to the XY distance only, so a turn combined with an XY move ignores the speed setting."""
+    out = []
+    for n in nozzles if nozzles is not None else machine.getDefaultHead().getNozzles():
+        try:
+            a = n.getAxisRotation()
+            if a is not None and a.isInvertLinearRotational() and a.getName() not in out:
+                out.append(a.getName())
+        except (Exception, JavaException):
+            pass
+    return out
+
+
 def in_background(fn):
     class _R(Runnable):
         def run(self):

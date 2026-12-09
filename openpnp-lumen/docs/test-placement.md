@@ -11,7 +11,7 @@ Place **one** part on its real pads, look at the photo, and get the part back in
 
 It is meant mainly for the **bigger, polarised parts**, where the orientation matters and a wasted part costs something: ICs, diodes, LEDs, electrolytic capacitors.
 - Rows marked *orientation not relevant* (for example R / C / L) are skipped, with a note. If the orientation does matter, use *Toggle 'orientation matters'* first.
-- The photo is a square crop of the top camera image. Its short side is about 11.9 mm on the LumenPnP. A part about that size or bigger gets a warning that pin 1 may be outside the photo: check it in OpenPnP's camera view.
+- The photo comes from the top camera, whose short side is about 11.9 mm on the LumenPnP. A part about that size or bigger gets a warning that pin 1 may be outside the photo: check it in OpenPnP's camera view.
 
 ## What happens
 
@@ -28,6 +28,10 @@ It is meant mainly for the **bigger, polarised parts**, where the orientation ma
 **The board must have no solder paste on these pads** (a bare or test board). The tool refuses to start until you tick that.
 
 ## The photo
+
+- **Taken as** the average of 6 camera frames: less sensor noise and JPEG blocking, so faint marks stay visible. The top camera runs at 1920 x 1080 (its largest mode, about 94 pixels per mm).
+- **Shown** with the part filling about half of the square (2.2 x the body). The square is as large as the screen allows, and enlarging the window enlarges it. Wheel = zoom (in to the camera pixels, out to the whole frame), drag = pan, right click = fit.
+- ***Enhance contrast*** (display only) raises the local contrast: a faint cathode band, pin-1 dot or laser marking on a dark body shows better. The saved photo stays as taken. A mark that does not show even then is not visible to the camera under its light: check the part by eye.
 
 - **Red dot:** pin 1 of the **part**, which you click. It is preset only when a golden sample of the package clearly recognises the turn (make one in Placement Inspection, or tick *Save as golden sample* after a correct test).
 - **Green ring:** pin 1 of the **board**. It is preset from CAD (pin 1 at the placement rotation). If you see from the silkscreen dot or the pad-1 shape that CAD is wrong, switch the click mode and move it. Without CAD data, click it yourself.

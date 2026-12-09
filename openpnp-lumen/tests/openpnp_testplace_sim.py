@@ -253,6 +253,19 @@ at = st["_at"].convertToUnits(mm)
 check("nozzle placed at the board placement (board 50/50 + U1 10/10, rotation 90)", abs(at.getX() - 60) < 1e-6
       and abs(at.getY() - 60) < 1e-6 and abs(at.getRotation() - 90) < 1e-6, at)
 check("photo saved in lumen/testplace", dlg.res.get("image") and os.path.exists(dlg.res["image"]), dlg.res.get("image"))
+from lumen import testplace as _tp
+check("photo: %d camera frames averaged (OpenCV), frame kept for the view" % _tp.PHOTO_FRAMES,
+      dlg.res.get("frames") == _tp.PHOTO_FRAMES and dlg.res.get("frame") is not None
+      and dlg.square.photo is dlg.res["frame"], dlg.res.get("frames"))
+dlg.enhance.setSelected(True)
+dlg.show_frame()
+enh = dlg.res.get("frame_enhanced")
+check("Enhance contrast: the view shows an enhanced copy of the same size, the saved photo is untouched",
+      enh is not None and enh is not dlg.res["frame"] and dlg.square.photo is enh
+      and enh.getWidth() == dlg.res["frame"].getWidth() and os.path.exists(dlg.res["image"]))
+dlg.enhance.setSelected(False)
+dlg.show_frame()
+check("Enhance off: the frame as taken again", dlg.square.photo is dlg.res["frame"])
 check("Retake / Finish enabled, Start disabled while the part is on the board", dlg.finish_btn.isEnabled() and dlg.retake_btn.isEnabled()
       and not dlg.start_btn.isEnabled())
 check("CAD pin 1 from the OpenPnP package (pad 1 top-left) -> board mark preset BL at 90 deg, part mark still to click",
