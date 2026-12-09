@@ -222,6 +222,15 @@ try:
     del lv[names[1]]
     stl.save()
     check("... deleted stays deleted", names[1] not in cv.ensure_views(stl, lit, lambda t: None))
+    v2 = [n for n, k in cv.PRESET_SINCE.items() if k == 2]
+    for n in v2:
+        del lv[n]
+    stl.cam("Lit")["presets"] = 1                      # a store from before version 2
+    stl.save()
+    lv = cv.ensure_views(stl, lit, lambda t: None)
+    check("update to version 2: its new candidates added, the one deleted earlier not back",
+          all(n in lv for n in v2) and names[1] not in lv and stl.cam("Lit")["presets"] == 2
+          and lv["marking: ring off, grey"]["light"]["p"] == 0)
     cv.switch(stl, lit, "marking: red light", lambda t: None)
     check("light view: OpenPnP's light automation paused, ring set by M150 (red only)",
           lit.light.drv.sent == ["M150 P255 R255 U0 B0"] and not lit.before and not lit.user

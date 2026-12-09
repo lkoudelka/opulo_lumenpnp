@@ -277,7 +277,7 @@ def _percentiles(mat, p_lo, p_hi):
     return out[0], out[1]
 
 
-VIEWS = ("human view (camera)", "machine view (as taken)", "more contrast", "marking (colour)")
+VIEWS = ("your view (Camera Views)", "machine view (as taken)", "more contrast", "marking (colour)")
 
 
 def view_image(res, view):

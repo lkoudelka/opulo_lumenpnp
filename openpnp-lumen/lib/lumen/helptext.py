@@ -702,7 +702,7 @@ makes it bigger); further in, the camera's pixels are interpolated. Clicks set t
 <p><b>Photo quality:</b> the photo is the average of several camera frames (less noise and JPEG blocking, so faint marks
 stay visible). A second photo is taken with the camera in its <b>human view</b> (natural colours, Scripts &gt; Lumen &gt;
 Camera Views) and the camera goes straight back to the machine view; the analysis uses the machine-view photo.
-<b>Photo view</b>: <i>human view (camera)</i> (default when there is one), <i>machine view (as taken)</i>, and computed
+<b>Photo view</b>: <i>your view (Camera Views)</i> (the photo in the view chosen in Camera Views; default when there is one), <i>machine view (as taken)</i>, and computed
 from the machine photo (display only): <i>more contrast</i> raises the local brightness contrast;
 <i>marking (colour)</i> shows red minus blue, smoothed and stretched over the body: a laser-etched pin-1 dot, logo or
 text looks warmer than the mould compound under the Lumen's light but hardly brighter, so it shows bright there while
