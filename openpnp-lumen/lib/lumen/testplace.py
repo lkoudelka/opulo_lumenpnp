@@ -277,17 +277,21 @@ def _percentiles(mat, p_lo, p_hi):
     return out[0], out[1]
 
 
-VIEWS = ("as taken", "more contrast", "marking (colour)")
+VIEWS = ("human view (camera)", "machine view (as taken)", "more contrast", "marking (colour)")
 
 
 def view_image(res, view):
-    """The camera frame of a photo() result for the chosen VIEWS entry (computed once per photo)."""
+    """The camera frame of a photo() result for the chosen VIEWS entry (computed once per photo).  The human view
+    is a second photo with the camera switched to its human view (lumen.camviews); without one: the machine
+    photo.  The computed views start from the machine photo."""
     frame = res.get("frame")
-    if frame is None or view == VIEWS[0]:
+    if view == VIEWS[0]:
+        return res.get("human") or frame
+    if frame is None or view == VIEWS[1]:
         return frame
     cache = res.setdefault("views", {})
     if view not in cache:
-        if view == VIEWS[1]:
+        if view == VIEWS[2]:
             cache[view] = enhance(frame)
         else:
             length, upp = res.get("length"), res.get("upp")
@@ -542,8 +546,10 @@ def run_test(machine, bl, pl, feeder, nozzle, align=True, log=print):
     return st
 
 
-def photo(machine, bl, pl, st, golden_root=None, save_dir=None):
-    """Top camera over the placed part; body search and golden-sample turns (lumen.inspect)."""
+def photo(machine, bl, pl, st, golden_root=None, save_dir=None, human_view=None, log=None):
+    """Top camera over the placed part; body search and golden-sample turns (lumen.inspect).
+    human_view=(camviews.Store, view name): afterwards a second photo for the person with the camera switched to
+    that view and back (res["human"]); the analysis always uses the camera as configured (machine view)."""
     from org.openpnp.model import Length, LengthUnit, Location
     from org.openpnp.util import MovableUtils
     from lumen import inspect as ins
@@ -597,7 +603,28 @@ def photo(machine, bl, pl, st, golden_root=None, save_dir=None):
         p = os.path.join(save_dir, "test-%s-%s.png" % (ins._safe(st["ref"]), time.strftime("%Y%m%d-%H%M%S")))
         ImageIO.write(img, "png", File(p))
         res["image"] = p
+    if human_view:
+        _human_photo(cam, res, human_view, log or (lambda t: None))
+        if save_dir and res.get("human") is not None:
+            from java.io import File
+            from javax.imageio import ImageIO
+            ImageIO.write(res["human"], "png", File(res["image"][:-4] + "-human.png"))
     return res
+
+
+def _human_photo(cam, res, human_view, log):
+    """Second photo with the camera in the person's view, then the camera settings put back (lumen.camviews)."""
+    from lumen import camviews
+    store, name = human_view
+    try:
+        if name not in camviews.ensure_views(store, cam, log):
+            res["human_why"] = "camera %s has no '%s' (Scripts > Lumen > Camera Views)" % (cam.getName(), name)
+            return
+        res["human"], _ = camviews.with_view(store, cam, name, lambda: capture_average(cam), log)
+        res["human_why"] = "camera switched to '%s' for this photo, then back" % name
+    except _errors() as e:
+        res["human_why"] = "human-view photo failed: %s" % e
+        log(res["human_why"])
 
 
 def recycle(machine, feeder, nozzle, pl, st, mode="return", body=None, log=print):

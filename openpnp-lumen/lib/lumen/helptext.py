@@ -388,6 +388,45 @@ job table). Without the journal the placed placements are listed without order.<
 }
 
 # ---------------------------------------------------------------------------------------
+HELP["camera_views"] = {
+    "title": "Camera Views - machine view, human view, more; switched and put back",
+    "html": """
+<p>The cameras are set up for <b>machine vision</b> (top camera: white balance 6500 K manual, gamma 130, saturation 40,
+no sharpening): good for fiducials and tape holes, poor for reading the marking on a chip. A <b>view</b> is a saved set
+of camera settings: the device settings (value / auto of brightness, contrast, saturation, gamma, gain, sharpness,
+back light compensation, white balance, exposure ...) and OpenPnP's software colour balance.</p>
+<ul>
+<li><b>machine view</b>: the camera as configured, saved from the camera the first time. Every switch returns to it.</li>
+<li><b>human view</b>: natural colours for a person - the device defaults with automatic white balance and exposure,
+focus / zoom / mains frequency as in the machine view. <i>Test placement</i> takes its photo for you in this view (the
+analysis still uses the machine view) and switches back at once.</li>
+<li>More views under any name, e.g. tuned for reading laser marking.</li>
+</ul>
+<p><b>Tune a view:</b> <i>Apply view</i>, change the camera in OpenPnP (Machine Setup &gt; Cameras &gt; Top &gt; Device
+Settings) while the camera looks at a part, <i>Save camera settings as...</i> under the view's name, then <i>Back to
+machine view</i>. <i>Test photo</i> shows a view without leaving the machine view.</p>
+<p><b>Leave the camera in the machine view.</b> OpenPnP writes the camera settings into machine.xml on exit and when you
+save the configuration; vision (fiducials, feeders, inspection, golden samples) expects the machine view. Closing this
+window offers to go back; a camera left in another view gets its machine view back at the next start of OpenPnP.
+Stored in <code>lumen/camera-views.json</code>.</p>
+""" + MOVES % "none: only camera settings (and a capture for <i>Test photo</i>).",
+    "tips": {
+        "Camera:": "Which camera. The top camera is preselected.",
+        "Test placement photo for you:": "The view the test placement uses for the photo shown to you (off: only the "
+                                         "machine-view photo).",
+        "Apply view": "Switch the camera to the selected view now (it stays until Back to machine view).",
+        "Back to machine view": "Put the saved machine view back on the camera.",
+        "Test photo": "Switch to the selected view, take one photo, switch back; the photo opens zoomable.",
+        "Save camera settings as...": "Save what the camera has NOW (e.g. tuned in OpenPnP's Device Settings) as a view. "
+                                      "Replacing 'machine view' changes what every switch returns to - asks first.",
+        "Reset human view to defaults": "Human view = the device defaults with automatic white balance and exposure again.",
+        "Delete view": "Forget the selected view (not the machine view, not the view the camera is in).",
+        "Close": "Close; asks to go back to the machine view if a camera is in another view.",
+    },
+    "columns": {},
+}
+
+# ---------------------------------------------------------------------------------------
 HELP["feeder_assist"] = {
     "title": "Feeder Assistant - the job's feeders with the camera; feeders for a new board / panel",
     "html": """
@@ -649,7 +688,10 @@ photo, right click = fit again. Zooming out below the fit shows the whole camera
 with the part at about 2.2 x its size filling the square (the square is as large as the screen allows; a bigger window
 makes it bigger); further in, the camera's pixels are interpolated. Clicks set the marks at the zoomed position.</p>
 <p><b>Photo quality:</b> the photo is the average of several camera frames (less noise and JPEG blocking, so faint marks
-stay visible). <b>Photo view</b> (display only): <i>more contrast</i> raises the local brightness contrast;
+stay visible). A second photo is taken with the camera in its <b>human view</b> (natural colours, Scripts &gt; Lumen &gt;
+Camera Views) and the camera goes straight back to the machine view; the analysis uses the machine-view photo.
+<b>Photo view</b>: <i>human view (camera)</i> (default when there is one), <i>machine view (as taken)</i>, and computed
+from the machine photo (display only): <i>more contrast</i> raises the local brightness contrast;
 <i>marking (colour)</i> shows red minus blue, smoothed and stretched over the body: a laser-etched pin-1 dot, logo or
 text looks warmer than the mould compound under the Lumen's light but hardly brighter, so it shows bright there while
 it is nearly invisible as taken. The top camera has 1920 x 1080 pixels, about 94 per mm: a mark that shows in no view is
@@ -677,7 +719,8 @@ status is not changed.</p>
         "Click marks pin 1 of the PART": "A click in the photo sets the red dot: the corner where the part's own pin-1 mark is.",
         "Click marks pin 1 of the BOARD": "A click in the photo moves the green ring: the corner where the board's pin-1 "
                                           "marking (silkscreen dot, pad 1 shape) is.",
-        "Photo view": "How the photo is shown (the saved photo stays as taken): as taken; more contrast (local "
+        "Photo view": "How the photo is shown: human view (a second photo with the camera in its human view, Camera "
+                      "Views); machine view (as taken, used for the analysis); more contrast (local "
                       "brightness contrast); marking (colour): red minus blue, smoothed - a laser-etched pin-1 dot, logo "
                       "or text on a dark IC shows bright even when it is invisible as taken.",
         "Save as golden sample": "Only for a CORRECT part: Placement Inspection compares later placements of this "

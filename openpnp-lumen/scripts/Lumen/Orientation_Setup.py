@@ -37,6 +37,7 @@ import lumen.uihelp
 import lumen.jobinfo
 import lumen.orientation
 import lumen.inspect
+import lumen.camviews
 import lumen.testplace
 import lumen.zoomview
 import lumen.picksafety
@@ -49,6 +50,7 @@ reload(lumen.uihelp)
 reload(lumen.jobinfo)
 reload(lumen.orientation)
 reload(lumen.inspect)
+reload(lumen.camviews)
 reload(lumen.testplace)
 reload(lumen.zoomview)
 reload(lumen.picksafety)
@@ -512,7 +514,8 @@ class TestDialog(object):
             try:
                 st = oppnp.run_machine_task(machine, lambda: tp.run_test(machine, bl, pl, feeder, nz, align, self.owner.log))
                 self.state, self.bl, self.pl, self.nz = st, bl, pl, nz
-                self.res = oppnp.run_machine_task(machine, lambda: tp.photo(machine, bl, pl, st, golden_root, save))
+                self.res = oppnp.run_machine_task(machine, lambda: tp.photo(machine, bl, pl, st, golden_root, save,
+                                                                                self.human_view(), self.owner.log))
             except (Exception, JavaException) as e:
                 err = e
             oppnp.on_ui(lambda: self.done(err, "Test placement"))
@@ -530,7 +533,8 @@ class TestDialog(object):
         def work():
             err = None
             try:
-                self.res = oppnp.run_machine_task(machine, lambda: tp.photo(machine, self.bl, self.pl, self.state, golden_root, save))
+                self.res = oppnp.run_machine_task(machine, lambda: tp.photo(machine, self.bl, self.pl, self.state, golden_root, save,
+                                                                                self.human_view(), self.owner.log))
             except (Exception, JavaException) as e:
                 err = e
             oppnp.on_ui(lambda: self.done(err, "Photo"))
@@ -553,6 +557,7 @@ class TestDialog(object):
         r, st, sq = self.res, self.state, self.square
         sq.image, sq.pad_mm = r["crop"], r["crop_mm"]
         sq.photo_px = r.get("crop_px")
+        self.view.setSelectedIndex(0 if r.get("human") is not None else 1)     # its action shows the frame
         self.show_frame(repaint=False)
         sq.pads = ori.rotate_points(self.row.get("pads") or [], st["placement_rot"])
         sq.pads_dim = True
@@ -580,6 +585,8 @@ class TestDialog(object):
         for w in (r.get("view_warning"), st.get("warning")):
             if w:
                 lines.append("<font color='red'>%s</font>" % w)
+        if r.get("human_why"):
+            lines.append("Human view: %s" % r["human_why"])
         lines.append("Photo: lumen/testplace/%s (%d frames averaged; wheel = zoom, right click = fit)" % (
             os.path.basename(r.get("image") or "-"), r.get("frames") or 1))
         self.camera_txt.setText("<html><div style='width:230px'>%s</div></html>" % "<br><br>".join(lines))
@@ -588,6 +595,12 @@ class TestDialog(object):
                   "Click pin 1 of the part; the green ring is pin 1 of the board%s." % (
                       " from CAD - move it if the board marking says otherwise" if self.row.get("cad_dot") else " - click it")
         sq.repaint()
+
+    def human_view(self):
+        """(store, view) for the person's photo (Scripts > Lumen > Camera Views), or None when switched off."""
+        store = lumen.camviews.Store(oppnp.lumen_dir(scripting))
+        v = store.photo_view()
+        return (store, v) if v else None
 
     def show_frame(self, repaint=True):
         """The camera frame in the square in the chosen photo view (computed once per photo)."""
