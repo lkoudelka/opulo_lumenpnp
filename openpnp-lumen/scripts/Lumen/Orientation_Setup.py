@@ -424,8 +424,13 @@ class TestDialog(object):
         grp.add(self.mark_board)
         self.camera_txt = JLabel(" ")
         self.golden = JCheckBox("Save as golden sample of the package", False)
-        self.enhance = JCheckBox("Enhance contrast (display only)", False, actionPerformed=lambda e: self.show_frame())
-        for c in (self.mark_part, self.mark_board, self.enhance, self.golden, self.camera_txt):
+        view_row = JPanel(FlowLayout(FlowLayout.LEFT, 0, 0))
+        view_row.add(JLabel("Photo view: "))
+        self.view = JComboBox(list(tp.VIEWS))
+        self.view.addActionListener(lambda e: self.show_frame())    # (no actionPerformed= keyword for JComboBox)
+        view_row.add(self.view)
+        view_row.setMaximumSize(Dimension(320, 30))
+        for c in (self.mark_part, self.mark_board, view_row, self.golden, self.camera_txt):
             c.setAlignmentX(0.0)
             side.add(c)
         centre.add(side, BorderLayout.EAST)
@@ -585,19 +590,15 @@ class TestDialog(object):
         sq.repaint()
 
     def show_frame(self, repaint=True):
-        """The camera frame in the square: as taken, or contrast-enhanced (computed once per photo)."""
+        """The camera frame in the square in the chosen photo view (computed once per photo)."""
         r, sq = self.res, self.square
         if r is None:
             return
-        frame = r.get("frame")
-        if self.enhance.isSelected() and frame is not None:
-            if r.get("frame_enhanced") is None:
-                try:
-                    r["frame_enhanced"] = tp.enhance(frame)
-                except (Exception, JavaException) as e:
-                    self.owner.log("contrast enhancement failed: %s" % e)
-                    r["frame_enhanced"] = frame
-            frame = r["frame_enhanced"]
+        try:
+            frame = tp.view_image(r, str(self.view.getSelectedItem()))
+        except (Exception, JavaException) as e:
+            self.owner.log("photo view %s failed: %s" % (self.view.getSelectedItem(), e))
+            frame = r.get("frame")
         sq.photo = frame
         if repaint:
             sq.repaint()

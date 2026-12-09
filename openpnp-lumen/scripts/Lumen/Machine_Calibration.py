@@ -16,6 +16,7 @@ import time
 _LIB = os.path.join(str(scripting.getScriptsDirectory().getParent()), "lumen", "lib")
 if _LIB not in sys.path:
     sys.path.insert(0, _LIB)
+import lumen.fwlimits
 import lumen.oppnp
 import lumen.helptext
 import lumen.uihelp
@@ -23,6 +24,7 @@ import lumen.zprobe
 import lumen.tapevision
 import lumen.nozzlecal
 import lumen.machinecal
+reload(lumen.fwlimits)
 reload(lumen.oppnp)
 reload(lumen.helptext)
 reload(lumen.uihelp)

@@ -213,6 +213,89 @@ def capture_average(cam, frames=PHOTO_FRAMES, gap=0.12):
         return img, 1
 
 
+def marking_view(img, upp, body_px=None):
+    """Display only: where the part's laser marking is (pin-1 dot, logo, text).  Under the Lumen's light the
+    marking looks warmer than the bluish mould compound but hardly brighter (bench 2026-12-09, SGT65R65ALB: the dot
+    is +14 in red, +1 in blue), so brightness contrast cannot separate it from the mould texture.  The view is
+    red - blue, smoothed by ~0.04 mm (the texture) and stretched over the body in the middle of the photo
+    (body_px: its size in camera pixels, else a third of the short side).  Grey picture of the same size."""
+    from lumen.tapevision import _ensure_opencv
+    _ensure_opencv()
+    from java.util import ArrayList
+    from org.opencv.core import Core, CvType, Mat, Rect, Size
+    from org.opencv.imgproc import Imgproc
+    from org.openpnp.util import OpenCvUtils
+    m = OpenCvUtils.toMat(img)
+    ch = ArrayList()
+    Core.split(m, ch)                                       # B, G, R
+    r, b = Mat(), Mat()
+    ch.get(2).convertTo(r, CvType.CV_32F)
+    ch.get(0).convertTo(b, CvType.CV_32F)
+    d = Mat()
+    Core.subtract(r, b, d)
+    sigma = max(1.5, 0.05 / upp) if upp else 4.0
+    Imgproc.GaussianBlur(d, d, Size(0, 0), sigma)
+    w, h = d.cols(), d.rows()
+    side = int(0.8 * body_px) if body_px else min(w, h) // 3
+    side = max(8, min(side, w, h))
+    lo, hi = _percentiles(d.submat(Rect((w - side) // 2, (h - side) // 2, side, side)), 0.01, 0.995)
+    out = Mat()
+    d.convertTo(out, CvType.CV_8U, 255.0 / max(1.0, hi - lo), -lo * 255.0 / max(1.0, hi - lo))
+    col = Mat()
+    Imgproc.cvtColor(out, col, Imgproc.COLOR_GRAY2BGR)
+    res = OpenCvUtils.toBufferedImage(col)
+    for x in [m, r, b, d, out, col] + list(ch):
+        x.release()
+    return res
+
+
+def _percentiles(mat, p_lo, p_hi):
+    """Approximate percentiles of a 1-channel float Mat (256-bin histogram between its min and max)."""
+    from java.util import Arrays
+    from org.opencv.core import Core, CvType, Mat, MatOfFloat, MatOfInt
+    from org.opencv.imgproc import Imgproc
+    mm = Core.minMaxLoc(mat)
+    lo, hi = mm.minVal, mm.maxVal
+    if hi - lo < 1e-6:
+        return lo, hi
+    q = Mat()
+    mat.convertTo(q, CvType.CV_8U, 255.0 / (hi - lo), -lo * 255.0 / (hi - lo))
+    hist = Mat()
+    Imgproc.calcHist(Arrays.asList([q]), MatOfInt([0]), Mat(), hist, MatOfInt([256]), MatOfFloat([0.0, 256.0]))
+    counts = [hist.get(i, 0)[0] for i in range(256)]
+    total = sum(counts) or 1.0
+    out, acc, want = [], 0.0, [p_lo * total, p_hi * total]
+    for i, c in enumerate(counts):
+        acc += c
+        while want and acc >= want[0]:
+            out.append(lo + (hi - lo) * i / 255.0)
+            want.pop(0)
+    while len(out) < 2:
+        out.append(hi)
+    q.release()
+    hist.release()
+    return out[0], out[1]
+
+
+VIEWS = ("as taken", "more contrast", "marking (colour)")
+
+
+def view_image(res, view):
+    """The camera frame of a photo() result for the chosen VIEWS entry (computed once per photo)."""
+    frame = res.get("frame")
+    if frame is None or view == VIEWS[0]:
+        return frame
+    cache = res.setdefault("views", {})
+    if view not in cache:
+        if view == VIEWS[1]:
+            cache[view] = enhance(frame)
+        else:
+            length, upp = res.get("length"), res.get("upp")
+            cache[view] = marking_view(frame, upp, (min(length, res.get("width") or length) / upp)
+                                       if length and upp else None)
+    return cache[view]
+
+
 def enhance(img):
     """Display only: local contrast (CLAHE on the lightness, colours kept) so faint marks on a dark body show."""
     from lumen.tapevision import _ensure_opencv

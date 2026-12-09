@@ -15,12 +15,14 @@ import sys
 _LIB = os.path.join(str(scripting.getScriptsDirectory().getParent()), "lumen", "lib")
 if _LIB not in sys.path:
     sys.path.insert(0, _LIB)
+import lumen.fwlimits
 import lumen.oppnp
 import lumen.helptext
 import lumen.uihelp
 import lumen.zprobe
 import lumen.tapevision
 import lumen.nozzlecal
+reload(lumen.fwlimits)
 reload(lumen.oppnp)
 reload(lumen.helptext)
 reload(lumen.uihelp)
@@ -64,12 +66,13 @@ class NozzleCal(object):
         self.text.setEditable(False)
         self.text.setText("The target is carried from its park spot to the visual home, OpenPnP calibrates the ticked\n"
                           "nozzles, then the target goes back. Do not home the machine while the target is on the visual home.\n"
-                          "The machine speed is set to %d %% for the calibration and restored afterwards.\n" % int(oppnp.CAL_SPEED * 100))
+                          "The machine speed is set to %d %% for the calibration and restored afterwards; the nozzle turns\n"
+                          "are also slowed in the firmware (Marlin M201 / M203 for A / B) and restored.\n" % int(oppnp.CAL_SPEED * 100))
         lin = oppnp.rotation_axes_linear_on_controller(machine)
         if lin:
             self.text.append("\nNOTE: rotation axis %s has 'Switch Linear <-> Rotational' ticked (Machine Setup > Axes).\n"
-                             "With the Lumen's Marlin (A / B rotational) a turn made together with an XY move then\n"
-                             "ignores the speed and turns at full speed. Untick it there (README: Nozzle Offset Calibration).\n"
+                             "The Lumen's Marlin turns A / B as rotational axes: untick it there (README: Nozzle Offset\n"
+                             "Calibration).\n"
                              % " / ".join(lin))
         root.add(JScrollPane(self.text), BorderLayout.CENTER)
         b = JPanel(FlowLayout(FlowLayout.RIGHT))

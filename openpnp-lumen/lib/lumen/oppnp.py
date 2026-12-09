@@ -180,18 +180,30 @@ CAL_SPEED = 0.5             # OpenPnP machine speed for the calibration tools (r
 
 def at_speed(machine, speed, fn, log=print):
     """Run fn() with OpenPnP's machine speed at most `speed` (0..1), then put the previous speed back (also when
-    fn fails).  Never faster than the person had set.  Any thread: moves that start after it use the speed."""
+    fn fails).  Never faster than the person had set.  Any thread: moves that start after it use the speed.
+    The nozzles' turns are also slowed in the firmware (lumen.fwlimits, Marlin M201 / M203) and restored: OpenPnP's
+    speed alone does not slow a turn made together with an X/Y move on the Lumen."""
+    from lumen import fwlimits
     old = machine.getSpeed()
     new = min(old, speed)
     if new != old:
         machine.setSpeed(new)
         log("machine speed %d %% -> %d %% for the calibration" % (round(old * 100), round(new * 100)))
+    undo = []
     try:
+        if new < 1.0:                   # turns with an X/Y part ignore F on the Lumen: slow them in the firmware
+            try:
+                undo = fwlimits.lower(machine, new, log)
+            except (Exception, JavaException) as e:
+                log("firmware turn limits not changed: %s" % e)
         return fn()
     finally:
-        if machine.getSpeed() != old:
-            machine.setSpeed(old)
-            log("machine speed back to %d %%" % round(old * 100))
+        try:
+            fwlimits.restore(undo, log)
+        finally:
+            if machine.getSpeed() != old:
+                machine.setSpeed(old)
+                log("machine speed back to %d %%" % round(old * 100))
 
 
 def rotation_axes_linear_on_controller(machine, nozzles=None):
