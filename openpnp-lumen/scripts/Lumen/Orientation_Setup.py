@@ -61,7 +61,7 @@ from lumen import orientation as ori
 from lumen.oppnp import JavaException
 
 from java.awt import (BasicStroke, BorderLayout, Color, Dimension, FlowLayout, Font, FontMetrics, Graphics2D,
-                      GridLayout, RenderingHints)
+                      GraphicsEnvironment, GridLayout, RenderingHints)
 from java.awt.event import MouseAdapter, WindowAdapter
 from java.lang import String
 from javax.swing import (BorderFactory, BoxLayout, ButtonGroup, JButton, JCheckBox, JComboBox, JFileChooser, JFrame, JLabel,
@@ -405,7 +405,12 @@ class TestDialog(object):
         centre = JPanel(BorderLayout(8, 0))
         self.square = DotSquare("Placed part, top camera (X right / Y up)",
                                 "red dot = pin 1 of the PART, green ring = pin 1 of the BOARD", self.update)
-        self.square.setPreferredSize(Dimension(520, 580))
+        try:                                         # the photo square as large as the screen allows
+            sh = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds().height - 320
+        except:
+            sh = 580
+        sh = int(max(580, min(1000, sh)))
+        self.square.setPreferredSize(Dimension(sh - 60, sh))
         self.square.hint = "Start the test placement; the photo of the placed part appears here."
         centre.add(self.square, BorderLayout.CENTER)
         side = self.side = JPanel()
@@ -419,7 +424,8 @@ class TestDialog(object):
         grp.add(self.mark_board)
         self.camera_txt = JLabel(" ")
         self.golden = JCheckBox("Save as golden sample of the package", False)
-        for c in (self.mark_part, self.mark_board, self.golden, self.camera_txt):
+        self.enhance = JCheckBox("Enhance contrast (display only)", False, actionPerformed=lambda e: self.show_frame())
+        for c in (self.mark_part, self.mark_board, self.enhance, self.golden, self.camera_txt):
             c.setAlignmentX(0.0)
             side.add(c)
         centre.add(side, BorderLayout.EAST)
@@ -541,7 +547,8 @@ class TestDialog(object):
     def show_photo(self):
         r, st, sq = self.res, self.state, self.square
         sq.image, sq.pad_mm = r["crop"], r["crop_mm"]
-        sq.photo, sq.photo_px = r.get("frame"), r.get("crop_px")
+        sq.photo_px = r.get("crop_px")
+        self.show_frame(repaint=False)
         sq.pads = ori.rotate_points(self.row.get("pads") or [], st["placement_rot"])
         sq.pads_dim = True
         if sq.ring is None:
@@ -568,13 +575,32 @@ class TestDialog(object):
         for w in (r.get("view_warning"), st.get("warning")):
             if w:
                 lines.append("<font color='red'>%s</font>" % w)
-        lines.append("Photo: lumen/testplace/%s" % os.path.basename(r.get("image") or "-"))
+        lines.append("Photo: lumen/testplace/%s (%d frames averaged; wheel = zoom, right click = fit)" % (
+            os.path.basename(r.get("image") or "-"), r.get("frames") or 1))
         self.camera_txt.setText("<html><div style='width:230px'>%s</div></html>" % "<br><br>".join(lines))
         self.side.revalidate()
         sq.hint = ("Pads from CAD drawn light (red = pad 1). " if sq.pads else "") + \
                   "Click pin 1 of the part; the green ring is pin 1 of the board%s." % (
                       " from CAD - move it if the board marking says otherwise" if self.row.get("cad_dot") else " - click it")
         sq.repaint()
+
+    def show_frame(self, repaint=True):
+        """The camera frame in the square: as taken, or contrast-enhanced (computed once per photo)."""
+        r, sq = self.res, self.square
+        if r is None:
+            return
+        frame = r.get("frame")
+        if self.enhance.isSelected() and frame is not None:
+            if r.get("frame_enhanced") is None:
+                try:
+                    r["frame_enhanced"] = tp.enhance(frame)
+                except (Exception, JavaException) as e:
+                    self.owner.log("contrast enhancement failed: %s" % e)
+                    r["frame_enhanced"] = frame
+            frame = r["frame_enhanced"]
+        sq.photo = frame
+        if repaint:
+            sq.repaint()
 
     def finish(self, no_result=False):
         if self.busy or self.state is None or not self.state.get("on_board"):

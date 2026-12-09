@@ -65,6 +65,12 @@ class NozzleCal(object):
         self.text.setText("The target is carried from its park spot to the visual home, OpenPnP calibrates the ticked\n"
                           "nozzles, then the target goes back. Do not home the machine while the target is on the visual home.\n"
                           "The machine speed is set to %d %% for the calibration and restored afterwards.\n" % int(oppnp.CAL_SPEED * 100))
+        lin = oppnp.rotation_axes_linear_on_controller(machine)
+        if lin:
+            self.text.append("\nNOTE: rotation axis %s has 'Switch Linear <-> Rotational' ticked (Machine Setup > Axes).\n"
+                             "With the Lumen's Marlin (A / B rotational) a turn made together with an XY move then\n"
+                             "ignores the speed and turns at full speed. Untick it there (README: Nozzle Offset Calibration).\n"
+                             % " / ".join(lin))
         root.add(JScrollPane(self.text), BorderLayout.CENTER)
         b = JPanel(FlowLayout(FlowLayout.RIGHT))
         self.run_btn = JButton("Run calibration", actionPerformed=lambda e: self.run())

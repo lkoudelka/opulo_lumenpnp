@@ -166,6 +166,76 @@ def split_rows(rows):
 
 
 CROP_MIN_PX = 300
+CROP_BODY = 2.2         # the square shows 2.2x the body: large on screen, the 4 corner marks stay outside the body
+PHOTO_FRAMES = 6        # camera frames averaged for the photo: less sensor noise and JPEG blocking -> fainter
+                        # marks (cathode band, pin-1 dot) stay visible
+
+
+def crop_px(length, width, upp, w_px, h_px):
+    """Side of the square photo crop in camera pixels: CROP_BODY x the body, at least 2 mm and CROP_MIN_PX,
+    at most the short side of the camera image."""
+    crop_mm = max(2.0, CROP_BODY * max(length or 1.0, width or 0.0))
+    return int(min(max(crop_mm / upp, CROP_MIN_PX), w_px, h_px))
+
+
+def capture_average(cam, frames=PHOTO_FRAMES, gap=0.12):
+    """settleAndCapture() and frames-1 more captures, averaged (OpenCV, float) -> (BufferedImage, n used).
+    The machine stands still; a frame of another size ends the averaging.  Falls back to the single frame."""
+    img = cam.settleAndCapture()
+    if frames <= 1:
+        return img, 1
+    try:
+        from lumen.tapevision import _ensure_opencv
+        _ensure_opencv()
+        from org.opencv.core import CvType, Mat
+        from org.opencv.imgproc import Imgproc
+        from org.openpnp.util import OpenCvUtils
+        first = OpenCvUtils.toMat(img)
+        acc = Mat()
+        first.convertTo(acc, CvType.CV_32FC3)
+        n = 1
+        for _ in range(frames - 1):
+            time.sleep(gap)
+            m = OpenCvUtils.toMat(cam.capture())
+            if m.cols() != first.cols() or m.rows() != first.rows() or m.type() != first.type():
+                m.release()
+                break
+            Imgproc.accumulate(m, acc)
+            m.release()
+            n += 1
+        out = Mat()
+        acc.convertTo(out, first.type(), 1.0 / n)
+        res = OpenCvUtils.toBufferedImage(out)
+        for x in (first, acc, out):
+            x.release()
+        return res, n
+    except _errors():
+        return img, 1
+
+
+def enhance(img):
+    """Display only: local contrast (CLAHE on the lightness, colours kept) so faint marks on a dark body show."""
+    from lumen.tapevision import _ensure_opencv
+    _ensure_opencv()
+    from java.util import ArrayList
+    from org.opencv.core import Core, Mat, Size
+    from org.opencv.imgproc import Imgproc
+    from org.openpnp.util import OpenCvUtils
+    m = OpenCvUtils.toMat(img)
+    lab = Mat()
+    Imgproc.cvtColor(m, lab, Imgproc.COLOR_BGR2Lab)
+    ch = ArrayList()
+    Core.split(lab, ch)
+    l2 = Mat()
+    Imgproc.createCLAHE(2.5, Size(8, 8)).apply(ch.get(0), l2)
+    ch.set(0, l2)
+    Core.merge(ch, lab)
+    out = Mat()
+    Imgproc.cvtColor(lab, out, Imgproc.COLOR_Lab2BGR)
+    res = OpenCvUtils.toBufferedImage(out)
+    for x in [m, lab, l2, out] + list(ch):
+        x.release()
+    return res
 
 
 def view_check(length, width, upp, w_px, h_px):
@@ -401,13 +471,13 @@ def photo(machine, bl, pl, st, golden_root=None, save_dir=None):
     z = bl.getLocation().convertToUnits(mm).getZ() + part.getHeight().convertToUnits(mm).getValue()
     cam = machine.getDefaultHead().getDefaultCamera()
     MovableUtils.moveToLocationAtSafeZ(cam, Location(mm, n.getX(), n.getY(), z, 0.0))
-    img = cam.settleAndCapture()
+    img, frames = capture_average(cam)
     upp = cam.getUnitsPerPixel(Length(z, mm)).convertToUnits(mm).getX()
     length, width, src = ins.body_size(pkg)
     rot = st["placement_rot"]
     fp = pkg.getFootprint() if pkg is not None else None
     axis = rot + (90.0 if fp is not None and fp.getBodyHeight() > fp.getBodyWidth() else 0.0)
-    res = {"upp": upp, "size_source": src, "image": None}
+    res = {"upp": upp, "size_source": src, "image": None, "frames": frames}
     if length:
         try:
             res["body"] = ins.find_body(img, upp, length, width, axis)
@@ -424,10 +494,9 @@ def photo(machine, bl, pl, st, golden_root=None, save_dir=None):
     res["proposal"], res["proposal_why"] = propose_turn(res.get("golden_turns"))
     res["axis_rot"], res["length"], res["width"] = axis, length, width
     res["view_warning"] = view_check(length, width, upp, img.getWidth(), img.getHeight())
-    # the square shows at least 3x the body and at least CROP_MIN_PX camera pixels (about 1 screen pixel per
-    # camera pixel: as sharp as the camera view); zooming out shows the whole frame (res["frame"])
-    crop_mm = max(2.0, 3.0 * (length or 1.0))
-    s = int(min(max(crop_mm / upp, CROP_MIN_PX), img.getWidth(), img.getHeight()))
+    # the square shows CROP_BODY x the body (at least CROP_MIN_PX camera pixels); zooming out shows the whole
+    # frame (res["frame"]), zooming in up to the camera pixels
+    s = crop_px(length, width, upp, img.getWidth(), img.getHeight())
     res["crop_px"] = s
     res["crop_mm"] = s * upp
     res["crop"] = img.getSubimage(img.getWidth() // 2 - s // 2, img.getHeight() // 2 - s // 2, s, s)
