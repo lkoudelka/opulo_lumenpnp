@@ -560,7 +560,9 @@ def photo(machine, bl, pl, st, golden_root=None, save_dir=None, human_view=None,
     z = bl.getLocation().convertToUnits(mm).getZ() + part.getHeight().convertToUnits(mm).getValue()
     cam = machine.getDefaultHead().getDefaultCamera()
     MovableUtils.moveToLocationAtSafeZ(cam, Location(mm, n.getX(), n.getY(), z, 0.0))
-    img, frames = capture_average(cam)
+    img, frames, why = _analysis_photo(cam, human_view, log or (lambda t: None))
+    if why:
+        (log or (lambda t: None))(why)
     upp = cam.getUnitsPerPixel(Length(z, mm)).convertToUnits(mm).getX()
     length, width, src = ins.body_size(pkg)
     rot = st["placement_rot"]
@@ -610,6 +612,23 @@ def photo(machine, bl, pl, st, golden_root=None, save_dir=None, human_view=None,
             from javax.imageio import ImageIO
             ImageIO.write(res["human"], "png", File(res["image"][:-4] + "-human.png"))
     return res
+
+
+def _analysis_photo(cam, human_view, log):
+    """The analysis photo in the machine view, also when the camera was left in another view (Camera Views >
+    Apply view): body search, golden samples and the pick-back correction are made for the machine view."""
+    if human_view:
+        from lumen import camviews
+        store = human_view[0]
+        try:
+            act = store.active(cam.getName())
+            if act != camviews.MACHINE and camviews.MACHINE in camviews.ensure_views(store, cam, log):
+                img, frames = camviews.with_view(store, cam, camviews.MACHINE, lambda: capture_average(cam), log)
+                return img, frames, "analysis photo: camera switched from '%s' to the machine view and back" % act
+        except _errors() as e:
+            log("analysis photo: machine view not applied (%s) - taken as the camera is" % e)
+    img, frames = capture_average(cam)
+    return img, frames, None
 
 
 def _human_photo(cam, res, human_view, log):
