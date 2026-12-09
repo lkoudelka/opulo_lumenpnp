@@ -35,7 +35,8 @@ HUMAN_AUTO = ("WhiteBalance", "Exposure")                # human view: the camer
 KEEP = ("Focus", "Zoom", "PowerLineFrequency")           # optics / mains: the human view keeps the machine's
 SOFTWARE = ("RedBalance", "GreenBalance", "BlueBalance", "RedGamma", "GreenGamma", "BlueGamma")
 SETTLE_S = 1.5                                           # after a switch: exposure / white balance settle
-SETTLE_LIGHT_S = 3.0                                     # ... after a ring light change (auto exposure follows)
+SETTLE_LIGHT_S = 4.0                                     # ... after a ring light change (auto exposure follows;
+#                                                          ring off: from bright to dark, the slowest)
 # The LumenPnP ring lights: a Marlin NeoPixel command (Opulo docs "ring light settings"; machine.xml LED actuator:
 # {True:M150 P255 R255 U255 B255}{False:M150 P0}).  P = brightness, R / U / B = red / green / blue, 0..255.
 LIGHT_COMMAND = "M150 P%(p)d R%(r)d U%(u)d B%(b)d"
@@ -61,8 +62,20 @@ PRESETS = [
      "laser marks show bright on a dark body)",
      {"Contrast": 40, "Gamma": 100, "Sharpness": 4, "WhiteBalance": "auto", "Exposure": "auto", "Saturation": 64},
      {"p": 0, "r": 0, "u": 0, "b": 0}),
+    # version 2 - bench 2026-12-09: "ring off" read the marking best (room light only reaches the part at shallow
+    # angles: the etch scatters it, the body stays dark).  Variations around it:
+    ("marking: ring off, more contrast", "ring OFF, stronger contrast and sharpening, a little darker",
+     {"Contrast": 54, "Gamma": 90, "Sharpness": 6, "WhiteBalance": "auto", "Exposure": "auto", "Saturation": 64},
+     {"p": 0, "r": 0, "u": 0, "b": 0}),
+    ("marking: ring off, grey", "ring OFF, grey picture: no colour noise in the dark, contrast up",
+     {"Contrast": 48, "Gamma": 100, "Sharpness": 5, "WhiteBalance": "auto", "Exposure": "auto", "Saturation": 0},
+     {"p": 0, "r": 0, "u": 0, "b": 0}),
+    ("marking: ring glow", "ring at 6 % white: a little fill light for the board, still little glare on the body",
+     {"Contrast": 44, "Gamma": 100, "Sharpness": 4, "WhiteBalance": "auto", "Exposure": "auto", "Saturation": 64},
+     {"p": 15, "r": 255, "u": 255, "b": 255}),
 ]
-PRESETS_VERSION = 1
+PRESETS_VERSION = 2
+PRESET_SINCE = {"marking: ring off, more contrast": 2, "marking: ring off, grey": 2, "marking: ring glow": 2}
 
 try:                                    # Jython: Java exceptions are not Python Exceptions
     from java.lang import Exception as _JavaException
@@ -321,24 +334,28 @@ def ensure_views(store, cam, log=print):
         changed = True
     cam_data = store.cam(name)
     if MACHINE in views and has_device_settings(cam) and cam_data.get("presets", 0) < PRESETS_VERSION:
-        add_presets(store, cam, replace=False, log=log)  # added once: deleted presets stay deleted
+        add_presets(store, cam, replace=False, log=log,  # added once: deleted presets stay deleted
+                    newer_than=cam_data.get("presets", 0))
         changed = True
     if changed:
         store.save()
     return views
 
 
-def add_presets(store, cam, replace=False, log=print):
+def add_presets(store, cam, replace=False, log=print, newer_than=0):
     """The candidate views (PRESETS) and the human view built from the device defaults; replace=True resets
-    them (tuned copies lost), False adds only missing ones.  Needs the machine view."""
+    them (tuned copies lost), False adds only missing ones (newer_than: only presets of a later PRESETS_VERSION,
+    so a candidate deleted earlier is not brought back by an update).  Needs the machine view."""
     name = cam.getName()
     views = store.views(name)
     defaults = device_defaults(cam)
     done = []
-    if replace or HUMAN not in views:
+    if replace or (HUMAN not in views and not newer_than):
         views[HUMAN] = human_default(defaults, views[MACHINE])
         done.append(HUMAN)
     for pname, _, dev, light in PRESETS:
+        if PRESET_SINCE.get(pname, 1) <= newer_than and not replace:
+            continue
         if replace or pname not in views:
             views[pname] = preset_view(views[MACHINE], dev, light, defaults)
             done.append(pname)

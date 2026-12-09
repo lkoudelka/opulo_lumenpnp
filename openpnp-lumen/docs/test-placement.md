@@ -32,7 +32,7 @@ It is meant mainly for the **bigger, polarised parts**, where the orientation ma
 - **Taken as** the average of 6 camera frames: less sensor noise and JPEG blocking, so faint marks stay visible. The top camera runs at 1920 x 1080 (its largest mode, about 94 pixels per mm).
 - **Shown** with the part filling about half of the square (2.2 x the body). The square is as large as the screen allows, and enlarging the window enlarges it. Wheel = zoom (in to the camera pixels, out to the whole frame), drag = pan, right click = fit.
 - **Human view:** after the analysis photo, the camera switches to its *human view* (natural colours; *Scripts > Lumen > Camera Views*), waits 1.5 s, takes a second photo for you (`…-human.png`) and goes straight back to its settings from before. The analysis always uses the machine-view photo.
-- **Photo view:** *human view (camera)* (the default when there is one), *machine view (as taken)*, and computed from the machine photo (display only):
+- **Photo view:** *your view (Camera Views)* (the photo taken in the view chosen under *Test placement photo for you*; the default when there is one), *machine view (as taken)*, and computed from the machine photo (display only):
   - *more contrast*: local brightness contrast;
   - *marking (colour)*: red minus blue, smoothed by about 0.05 mm and stretched over the body. Under the Lumen's light a laser-etched pin-1 dot, logo or text looks warmer than the mould compound but hardly brighter, so it is nearly invisible as taken and shows bright here (bench 2026-12-09, SGT65R65ALB: the dot is +14 in red, +1 in blue).
 - A mark that shows in no view is not visible to the camera under its light: check the part by eye.
