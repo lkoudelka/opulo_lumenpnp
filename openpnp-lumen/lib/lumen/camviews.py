@@ -418,7 +418,7 @@ def with_view(store, cam, view_name, fn, log=print, settle_s=None, sleep=time.sl
     view = views.get(view_name)
     if view is None or not ready(cam):
         return fn()
-    before = snapshot(cam)
+    before = current_view(store, cam)                   # with the ring light of a light view the camera is in
     was = store.active(cam.getName())
     try:
         apply(cam, view)

@@ -251,6 +251,14 @@ try:
           and slept == [cv.SETTLE_S, cv.SETTLE_LIGHT_S, cv.SETTLE_S] and lit.before
           and lit.light.actuated[-1] is True and stl.active("Lit") == cv.MACHINE
           and cv.snapshot(lit)["device"] == lv[cv.MACHINE]["device"], (out, seen, slept))
+    cv.switch(stl, lit, "marking: ring off (side lamp)", lambda t: None)
+    lit.light.drv.sent, lit.light.actuated = [], []
+    cv.with_view(stl, lit, cv.HUMAN, lambda: None, lambda t: None, sleep=lambda s: None)
+    check("with_view from a light view: that light (ring off) is put back, not OpenPnP's normal light",
+          lit.light.drv.sent[-1:] == ["M150 P0"] and not lit.before and stl.active("Lit") == "marking: ring off (side lamp)",
+          (lit.light.drv.sent, lit.light.actuated, lit.before))
+    cv.switch(stl, lit, cv.MACHINE, lambda t: None)
+
     def boom():
         raise RuntimeError("capture failed")
     out = cv.compare(stl, lit, [cv.HUMAN], boom, lambda t: None, sleep=lambda s: None)

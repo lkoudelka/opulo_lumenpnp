@@ -340,6 +340,13 @@ check("the human photo really differs (red balance 2.0), the camera is back in t
       _red(hum) > 1.5 * _red(dlg.res["frame"]) > 0 and _top.getRedBalance() == 1.0
       and _cv.Store(os.path.join(sandbox, "lumen")).active(_top.getName()) == _cv.MACHINE,
       (_red(hum), _red(dlg.res["frame"]), _top.getRedBalance()))
+_cv.switch(_store, _top, _cv.HUMAN, lambda t: None)   # camera left in another view (Camera Views > Apply view)
+_msgs = []
+_a_img, _a_n, _a_why = _tp._analysis_photo(_top, (_store, _cv.HUMAN), _msgs.append)
+check("analysis photo taken in the machine view although the camera was left in the human view, then back to it",
+      _red(_a_img) < 0.8 * _red(hum) and _top.getRedBalance() == 2.0 and _store.active(_top.getName()) == _cv.HUMAN
+      and "machine view" in (_a_why or ""), (_red(_a_img), _red(hum), _top.getRedBalance(), _a_why))
+_cv.switch(_store, _top, _cv.MACHINE, lambda t: None)
 check("SkipNext consumed again: the SAME part was picked (no tape move)", ph.getFeedOptions().name() == "Normal" and dlg.state["on_board"])
 check("board mark preset from the now known CAD pin 1 (TL at 90 -> BL)", dlg.square.ring == "BL", dlg.square.ring)
 dlg.square.dot = "BL"
