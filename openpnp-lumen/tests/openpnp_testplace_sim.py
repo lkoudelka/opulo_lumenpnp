@@ -257,14 +257,17 @@ from lumen import testplace as _tp
 check("photo: %d camera frames averaged (OpenCV), frame kept for the view" % _tp.PHOTO_FRAMES,
       dlg.res.get("frames") == _tp.PHOTO_FRAMES and dlg.res.get("frame") is not None
       and dlg.square.photo is dlg.res["frame"], dlg.res.get("frames"))
-for v in _tp.VIEWS[1:]:
+check("no human view for the simulated camera (no device settings): said so, machine photo shown",
+      dlg.res.get("human") is None and "has no 'human view'" in (dlg.res.get("human_why") or "")
+      and str(dlg.view.getSelectedItem()) == _tp.VIEWS[1], dlg.res.get("human_why"))
+for v in _tp.VIEWS[2:]:
     dlg.view.setSelectedItem(v)                       # the combo's action redraws
     shown = dlg.square.photo
     check("Photo view '%s': a computed copy of the same size is shown, the saved photo is untouched" % v,
           shown is not None and shown is not dlg.res["frame"] and shown is dlg.res["views"][v]
           and shown.getWidth() == dlg.res["frame"].getWidth() and os.path.exists(dlg.res["image"]))
-dlg.view.setSelectedItem(_tp.VIEWS[0])
-check("Photo view 'as taken': the frame as taken again", dlg.square.photo is dlg.res["frame"])
+dlg.view.setSelectedItem(_tp.VIEWS[1])
+check("Photo view 'machine view (as taken)': the frame as taken again", dlg.square.photo is dlg.res["frame"])
 check("Retake / Finish enabled, Start disabled while the part is on the board", dlg.finish_btn.isEnabled() and dlg.retake_btn.isEnabled()
       and not dlg.start_btn.isEnabled())
 check("CAD pin 1 from the OpenPnP package (pad 1 top-left) -> board mark preset BL at 90 deg, part mark still to click",
@@ -314,8 +317,29 @@ ui.table.setRowSelectionInterval(i, i)
 dlg = ui.test()
 dlg.nopaste.setSelected(True)
 dlg.align.setSelected(False)
+from lumen import camviews as _cv
+_top = machine.getDefaultHead().getDefaultCamera()
+_store = _cv.Store(os.path.join(sandbox, "lumen"))
+_cv.ensure_views(_store, _top, lambda t: None)
+_hv = _cv.snapshot(_top)
+_hv["software"]["RedBalance"] = 2.0                  # a "human view" the simulated camera can show: warmer colours
+_store.views(_top.getName())[_cv.HUMAN] = _hv
+_store.save()
 FakeOptionPane.answers = [0]
 dlg.start()
+hum = dlg.res.get("human")
+check("human view saved for the camera: second photo taken in it, shown by default, saved as -human.png",
+      hum is not None and hum is not dlg.res["frame"] and dlg.square.photo is hum
+      and str(dlg.view.getSelectedItem()) == _tp.VIEWS[0] and os.path.exists(dlg.res["image"][:-4] + "-human.png"),
+      dlg.res.get("human_why"))
+def _red(im):                                        # mean red over a 40 x 40 grid
+    v = [(im.getRGB(int(im.getWidth() * (i + 0.5) / 40), int(im.getHeight() * (j + 0.5) / 40)) >> 16) & 255
+         for i in range(40) for j in range(40)]
+    return sum(v) / float(len(v))
+check("the human photo really differs (red balance 2.0), the camera is back in the machine view",
+      _red(hum) > 1.5 * _red(dlg.res["frame"]) > 0 and _top.getRedBalance() == 1.0
+      and _cv.Store(os.path.join(sandbox, "lumen")).active(_top.getName()) == _cv.MACHINE,
+      (_red(hum), _red(dlg.res["frame"]), _top.getRedBalance()))
 check("SkipNext consumed again: the SAME part was picked (no tape move)", ph.getFeedOptions().name() == "Normal" and dlg.state["on_board"])
 check("board mark preset from the now known CAD pin 1 (TL at 90 -> BL)", dlg.square.ring == "BL", dlg.square.ring)
 dlg.square.dot = "BL"

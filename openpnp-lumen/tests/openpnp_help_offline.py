@@ -111,7 +111,7 @@ TOOLS = [("Feeders.py", "feeders"), ("Board_Z_Probe.py", "board_z"), ("Nozzle_Of
          ("Placement_Inspection.py", "inspection"), ("Feeder_Firmware_Update.py", "firmware_update"),
          ("Job_Readiness.py", "job_readiness"), ("Last_Placements.py", "last_placements"), ("Orientation_Setup.py", "orientation"),
          ("Pick_Offset_Learning.py", "pick_learning"), ("Preflight.py", "preflight"),
-         ("Machine_Calibration.py", "machine_cal")]
+         ("Machine_Calibration.py", "machine_cal"), ("Camera_Views.py", "camera_views")]
 OBJS = {}
 for script, key in TOOLS:
     src = open(os.path.join(ROOT, "scripts", "Lumen", script)).read().rstrip().split("\n")
