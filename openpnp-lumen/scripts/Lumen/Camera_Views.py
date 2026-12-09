@@ -4,14 +4,17 @@
 # - "machine view": the camera as configured for machine vision (saved from the camera the first time);
 # - "human view": natural colours for a person (device defaults, automatic white balance / exposure), used for the
 #   test-placement photo shown to you; tune it in OpenPnP's Device Settings and save it here;
+# - candidate views (more contrast, dimmed / red ring light, ring off for a side lamp) to compare on a real part;
 # - more views under any name.
-# Apply / Back to machine view / Save camera settings as... / Delete / Test photo.  The camera itself does not move.
+# Apply / Back to machine view / Test photo / Compare views (one photo per view, side by side, saved) / Save camera
+# settings as... / Reset built-in views / Delete.  The camera itself does not move.
 # Leave the camera in the machine view: OpenPnP stores the camera settings in machine.xml on exit (a camera left
 # in another view is put back at the next start, Events/Startup.py).
 from __future__ import absolute_import, division, print_function
 
 import os
 import sys
+import time
 
 _LIB = os.path.join(str(scripting.getScriptsDirectory().getParent()), "lumen", "lib")
 if _LIB not in sys.path:
@@ -29,10 +32,13 @@ reload(lumen.zoomview)
 from lumen import camviews as cv, oppnp, zoomview
 from lumen.oppnp import JavaException
 
-from java.awt import BorderLayout, Dimension, FlowLayout, Font
-from java.awt.event import WindowAdapter
-from javax.swing import (BorderFactory, DefaultListModel, JButton, JComboBox, JFrame, JLabel, JList, JOptionPane,
-                         JPanel, JScrollPane, JTextArea, ListSelectionModel, WindowConstants)
+from java.awt import BorderLayout, Color, Dimension, FlowLayout, Font, GridLayout, Image
+from java.awt.event import MouseAdapter, WindowAdapter
+from java.io import File
+from javax.imageio import ImageIO
+from javax.swing import (BorderFactory, DefaultListModel, ImageIcon, JButton, JComboBox, JFrame, JLabel, JList,
+                         JOptionPane, JPanel, JScrollPane, JTextArea, ListSelectionModel, SwingConstants,
+                         WindowConstants)
 
 OFF = "(off: the machine view photo only)"
 
@@ -51,6 +57,27 @@ class _Closing(WindowAdapter):
 
     def windowClosing(self, e):
         self.owner.close()
+
+
+class _Click(MouseAdapter):
+    def __init__(self, fn):
+        MouseAdapter.__init__(self)
+        self.fn = fn
+
+    def mouseClicked(self, e):
+        self.fn()
+
+
+def _safe(name):
+    return "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in name)[:40]
+
+
+def _thumb(img, side):
+    """Centre square of the frame (the part under the camera), scaled to side pixels."""
+    w, h = img.getWidth(), img.getHeight()
+    k = int(min(w, h) * 0.8)
+    sub = img.getSubimage((w - k) // 2, (h - k) // 2, k, k)
+    return ImageIcon(sub.getScaledInstance(side, side, Image.SCALE_SMOOTH))
 
 
 class CameraViews(object):
@@ -92,8 +119,9 @@ class CameraViews(object):
         south.add(pv, BorderLayout.NORTH)
         b = JPanel(FlowLayout(FlowLayout.RIGHT))
         for label, fn in (("Apply view", self.apply), ("Back to machine view", self.back),
-                          ("Test photo", self.test_photo), ("Save camera settings as...", self.save_as),
-                          ("Reset human view to defaults", self.reset_human), ("Delete view", self.delete),
+                          ("Test photo", self.test_photo), ("Compare views...", self.compare),
+                          ("Save camera settings as...", self.save_as),
+                          ("Reset built-in views", self.reset_human), ("Delete view", self.delete),
                           ("Close", self.close)):
             b.add(JButton(label, actionPerformed=lambda e, fn=fn: fn()))
         south.add(b, BorderLayout.SOUTH)
@@ -150,7 +178,10 @@ class CameraViews(object):
         views = self.store.views(c.getName())
         v = views.get(n, {})
         now = cv.snapshot(c)
-        lines = ["%s - %s" % (c.getName(), n), ""]
+        lines = ["%s - %s" % (c.getName(), n)]
+        if cv.preset_note(n):
+            lines.append("  (candidate: %s)" % cv.preset_note(n))
+        lines.append("")
         if not v.get("device"):
             lines.append("(this camera has no device settings: only OpenPnP's software colour balance)")
         for p in cv.DEVICE:
@@ -159,6 +190,7 @@ class CameraViews(object):
         for p in cv.SOFTWARE:
             if p in v.get("software", {}):
                 lines.append("  %-22s %-8.3g camera now: %.3g" % (p, v["software"][p], now["software"].get(p, 1.0)))
+        lines.append("  %-22s %s" % ("Light", cv.light_text(v)))
         diff = cv.differences(now, v)
         lines += ["", "Applying it changes: " + ("; ".join(diff) if diff else "nothing (the camera is in this view)")]
         self.text.setText("\n".join(lines))
@@ -176,11 +208,14 @@ class CameraViews(object):
     # -- actions ---------------------------------------------------------------------------------------------------
     def _switch(self, name):
         c = self.camera()
-        try:
-            cv.switch(self.store, c, name, self.log)
-        except (Exception, JavaException) as e:
-            JOptionPane.showMessageDialog(self.frame, "Not applied: %s" % e)
-        self.refresh()
+
+        def work():                                   # light views send G-code: on the machine thread
+            try:
+                oppnp.run_machine_task(machine, lambda: cv.switch(self.store, c, name, self.log))
+            except (Exception, JavaException) as e:
+                oppnp.on_ui(lambda: JOptionPane.showMessageDialog(self.frame, "Not applied: %s" % e))
+            oppnp.on_ui(self.refresh)
+        oppnp.in_background(work)
 
     def apply(self):
         n = self.list.getSelectedValue()
@@ -203,7 +238,7 @@ class CameraViews(object):
                 self.frame, "Replace the saved '%s'%s?" % (n, " - the camera settings every switch returns to" if n == cv.MACHINE
                                                          else ""), "Camera views", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION:
             return
-        views[n] = cv.snapshot(c)
+        views[n] = cv.current_view(self.store, c)
         if n == cv.MACHINE or self.store.active(c.getName()) == n:
             self.store.cam(c.getName())["active"] = n
         self.store.save()
@@ -217,9 +252,18 @@ class CameraViews(object):
         if cv.MACHINE not in views or not cv.has_device_settings(c):
             JOptionPane.showMessageDialog(self.frame, "This camera has no device settings.")
             return
-        views[cv.HUMAN] = cv.human_default(cv.device_defaults(c), views[cv.MACHINE])
-        self.store.save()
-        self.log("camera %s: human view reset to the device defaults" % c.getName())
+        if self.store.active(c.getName()) != cv.MACHINE:
+            JOptionPane.showMessageDialog(self.frame, "Go back to the machine view first.")
+            return
+        r = JOptionPane.showOptionDialog(
+            self.frame, "Built-in views: the human view and the candidates\n(%s).\n\nAdd only the missing ones, or "
+            "reset all of them to their built-in values (tuned copies saved under these names are lost)?"
+            % ", ".join(p[0] for p in cv.PRESETS), "Camera views", JOptionPane.DEFAULT_OPTION,
+            JOptionPane.QUESTION_MESSAGE, None, ["Add missing", "Reset all", "Cancel"], "Add missing")
+        if r not in (0, 1):
+            return
+        done = cv.add_presets(self.store, c, replace=(r == 1), log=self.log)
+        JOptionPane.showMessageDialog(self.frame, "Done: %s" % (", ".join(done) or "nothing was missing"))
         self.refresh()
 
     def delete(self):
@@ -251,18 +295,102 @@ class CameraViews(object):
                 "had). Wheel = zoom, drag = pan, right click = fit." % (c.getName(), n), parent=self.frame))
         oppnp.in_background(work)
 
+    def compare(self):
+        c = self.camera()
+        views = cv.ensure_views(self.store, c, self.log)
+        order = [n for n in [self.lm.get(i) for i in range(self.lm.size())] if n in views]
+        pick = JList(order)
+        pick.setSelectionInterval(0, len(order) - 1)
+        sp = JScrollPane(pick)
+        sp.setPreferredSize(Dimension(320, 220))
+        msg = JPanel(BorderLayout(4, 4))
+        msg.add(JLabel("<html>One photo per view, the camera standing still (about %d s per view).<br>Put a part "
+                       "under the camera first (Jog). The camera ends in the view it had.<br>Views with their own "
+                       "light switch the ring light (machine enabled).</html>" % int(cv.SETTLE_LIGHT_S + 1)),
+                BorderLayout.NORTH)
+        msg.add(sp, BorderLayout.CENTER)
+        if JOptionPane.showConfirmDialog(self.frame, msg, "Compare views", JOptionPane.OK_CANCEL_OPTION) \
+                != JOptionPane.OK_OPTION:
+            return
+        names = [str(n) for n in pick.getSelectedValuesList()]
+        if not names:
+            return
+        out_dir = os.path.join(oppnp.lumen_dir(scripting), "camera-views",
+                               "compare-%s" % time.strftime("%Y%m%d-%H%M%S"))
+
+        def capture():
+            return zoomview.copy_image(c.settleAndCapture())
+
+        def work():
+            try:
+                res = oppnp.run_machine_task(machine, lambda: cv.compare(self.store, c, names, capture, self.log))
+            except (Exception, JavaException) as e:
+                oppnp.on_ui(lambda: JOptionPane.showMessageDialog(self.frame, "Compare failed: %s" % e))
+                return
+            os.makedirs(out_dir)
+            lines = []
+            for i, (n, img, err) in enumerate(res):
+                v = self.store.views(c.getName()).get(n, {})
+                if img is not None:
+                    ImageIO.write(img, "png", File(os.path.join(out_dir, "%02d-%s.png" % (i + 1, _safe(n)))))
+                lines.append("%02d %s: %s | light: %s | %s" % (
+                    i + 1, n, "; ".join("%s %s" % (p, cv._text(v.get("device", {}).get(p))) for p in cv.DEVICE
+                                        if p in v.get("device", {})), cv.light_text(v), err or "ok"))
+            with open(os.path.join(out_dir, "views.txt"), "w") as f:
+                f.write("camera %s\n%s\n" % (c.getName(), "\n".join(lines)))
+            self.log("compare: %d views, photos in %s" % (len(res), out_dir))
+            oppnp.on_ui(lambda: self.compare_window(c, res, out_dir))
+            oppnp.on_ui(self.refresh)
+        oppnp.in_background(work)
+
+    def compare_window(self, c, res, out_dir):
+        f = JFrame("Compare views - %s" % c.getName())
+        cols = 3 if len(res) > 4 else 2
+        grid = JPanel(GridLayout(0, cols, 8, 8))
+        grid.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8))
+        for i, (n, img, err) in enumerate(res):
+            cell = JPanel(BorderLayout(2, 2))
+            note = cv.preset_note(n)
+            cap = JLabel("<html><b>%d. %s</b>%s</html>" % (i + 1, n, ("<br><small>%s</small>" % note) if note else ""))
+            cap.setPreferredSize(Dimension(380, 44))
+            cell.add(cap, BorderLayout.NORTH)
+            if img is None:
+                lab = JLabel("failed: %s" % err, SwingConstants.CENTER)
+                lab.setForeground(Color.RED)
+            else:
+                lab = JLabel(_thumb(img, 380))
+                lab.setToolTipText("Click: the whole photo, zoomable")
+                lab.addMouseListener(_Click(lambda n=n, img=img: zoomview.image_window(
+                    "%s - %s" % (c.getName(), n), img, "Camera <b>%s</b> in <b>%s</b>. Wheel = zoom, drag = pan, "
+                    "right click = fit." % (c.getName(), n), parent=f)))
+            cell.add(lab, BorderLayout.CENTER)
+            grid.add(cell)
+        root = JPanel(BorderLayout(4, 4))
+        root.add(JLabel("  Centre of each photo; click one for the whole photo. Saved in %s (views.txt lists the "
+                        "settings). The camera is back in the view it had." % out_dir), BorderLayout.NORTH)
+        root.add(JScrollPane(grid), BorderLayout.CENTER)
+        f.setContentPane(root)
+        f.pack()
+        scr = f.getGraphicsConfiguration().getBounds()
+        f.setSize(min(f.getWidth() + 30, int(scr.width * 0.95)), min(f.getHeight() + 30, int(scr.height * 0.9)))
+        f.setLocationRelativeTo(self.frame)
+        f.setVisible(True)
+
     def close(self):
         c = [k for k in self.cams if self.store.active(k.getName()) != cv.MACHINE]
         if c and JOptionPane.showConfirmDialog(
                 self.frame, "%s not in the machine view. Go back to the machine view now?\n(Recommended: vision and the "
                 "configuration saved on exit use the camera settings.)" % ", ".join(k.getName() for k in c),
                 "Camera views", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION:
-            for k in c:
-                try:
-                    cv.switch(self.store, k, cv.MACHINE, self.log)
-                except (Exception, JavaException) as e:
-                    self.log("camera %s: machine view NOT put back: %s" % (k.getName(), e))
+            def work():                               # light views: G-code, on the machine thread
+                for k in c:
+                    try:
+                        oppnp.run_machine_task(machine, lambda k=k: cv.switch(self.store, k, cv.MACHINE, self.log))
+                    except (Exception, JavaException) as e:
+                        self.log("camera %s: machine view NOT put back: %s" % (k.getName(), e))
+                        oppnp.on_ui(lambda k=k, e=e: JOptionPane.showMessageDialog(
+                            None, "Camera %s: machine view NOT put back: %s" % (k.getName(), e)))
+            oppnp.in_background(work)
         self.frame.dispose()
-
 
 CameraViews()

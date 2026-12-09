@@ -78,6 +78,50 @@ class Cam(object):
         return self.name
 
 
+class Driver(object):
+    def __init__(self):
+        self.sent = []
+
+    def sendCommand(self, c):
+        self.sent.append(c)
+
+
+class Light(object):                                  # the LumenPnP LED actuator (M150 through its driver)
+    def __init__(self):
+        self.drv, self.last, self.actuated = Driver(), True, []
+
+    def getDriver(self):
+        return self.drv
+
+    def getLastActuationValue(self):
+        return self.last
+
+    def actuate(self, on):
+        self.actuated.append(on)
+        self.last = on
+
+
+class LitCam(Cam):                                    # + OpenPnP's light automation (top camera: on / on)
+    def __init__(self, name="Lit"):
+        Cam.__init__(self, name)
+        self.light, self.before, self.user = Light(), True, True
+
+    def getLightActuator(self):
+        return self.light
+
+    def isBeforeCaptureLightOn(self):
+        return self.before
+
+    def setBeforeCaptureLightOn(self, v):
+        self.before = v
+
+    def isUserActionLightOn(self):
+        return self.user
+
+    def setUserActionLightOn(self, v):
+        self.user = v
+
+
 d = tempfile.mkdtemp()
 try:
     print("snapshot / human default")
@@ -163,6 +207,51 @@ try:
     sv = cv.ensure_views(st, soft, lambda t: None)
     check("camera without device settings: machine view (software balance), no human view", cv.MACHINE in sv
           and cv.HUMAN not in sv)
+    print("light, candidate views, compare")
+    lit = LitCam()
+    stl = cv.Store(tempfile.mkdtemp(dir=d))
+    lv = cv.ensure_views(stl, lit, lambda t: None)
+    names = [p[0] for p in cv.PRESETS]
+    check("machine view keeps OpenPnP's light automation and the light state",
+          lv[cv.MACHINE]["light_flags"] == {"before": True, "user": True, "on": True}, lv[cv.MACHINE].get("light_flags"))
+    check("candidate views added once (after deleting one it stays deleted)", all(n in lv for n in names)
+          and stl.cam("Lit")["presets"] == cv.PRESETS_VERSION
+          and lv[names[0]]["device"]["WhiteBalance"] == {"value": 4000, "auto": False}
+          and lv[names[0]]["device"]["Focus"] == lv[cv.MACHINE]["device"]["Focus"]
+          and lv["marking: dim ring"]["device"]["Exposure"]["auto"] and "light" not in lv[names[1]])
+    del lv[names[1]]
+    stl.save()
+    check("... deleted stays deleted", names[1] not in cv.ensure_views(stl, lit, lambda t: None))
+    cv.switch(stl, lit, "marking: red light", lambda t: None)
+    check("light view: OpenPnP's light automation paused, ring set by M150 (red only)",
+          lit.light.drv.sent == ["M150 P255 R255 U0 B0"] and not lit.before and not lit.user
+          and lit.h["Saturation"].v == 0, (lit.light.drv.sent, lit.before))
+    saved = cv.current_view(stl, lit)
+    check("saving while in a light view keeps that light (not the paused automation)",
+          saved.get("light") == {"p": 255, "r": 255, "u": 0, "b": 0} and "light_flags" not in saved)
+    cv.switch(stl, lit, cv.MACHINE, lambda t: None)
+    check("back to the machine view: automation on again, the light actuator re-sent to on",
+          lit.before and lit.user and lit.light.actuated == [True] and lit.h["Saturation"].v == 40)
+    lit.light.actuated, lit.light.drv.sent = [], []
+    seen, slept = [], []
+    out = cv.compare(stl, lit, [cv.MACHINE, "marking: ring off (side lamp)", "nope", cv.HUMAN],
+                     lambda: seen.append((lit.light.drv.sent[-1:], lit.before)) or len(seen),
+                     lambda t: None, sleep=slept.append)
+    check("compare: one photo per view, the ring off for the side-lamp view, unknown view as is, camera back",
+          [o[1] for o in out] == [1, 2, 3, 4] and seen[1] == (["M150 P0"], False) and seen[3][1] is True
+          and slept == [cv.SETTLE_S, cv.SETTLE_LIGHT_S, cv.SETTLE_S] and lit.before
+          and lit.light.actuated[-1] is True and stl.active("Lit") == cv.MACHINE
+          and cv.snapshot(lit)["device"] == lv[cv.MACHINE]["device"], (out, seen, slept))
+    def boom():
+        raise RuntimeError("capture failed")
+    out = cv.compare(stl, lit, [cv.HUMAN], boom, lambda t: None, sleep=lambda s: None)
+    check("compare: a failing view reported, the camera back", out == [(cv.HUMAN, None, "capture failed")]
+          and stl.active("Lit") == cv.MACHINE and lit.before)
+    check("M150 values clamped, brightness 0 = off", cv.light_command({"p": 300, "r": -5, "u": 10, "b": 999})
+          == "M150 P255 R0 U10 B255" and cv.light_command({"p": 0}) == "M150 P0")
+    dl = cv.differences(cv.snapshot(lit), stl.views("Lit")["marking: dim ring"])
+    check("differences name the light", any(x.startswith("light: OpenPnP's normal light") and "ring 80/255" in x
+                                            for x in dl), dl)
     st.set_photo_view(None)
     check("photo view switched off is remembered", cv.Store(d).photo_view() is None)
 finally:

@@ -394,14 +394,22 @@ HELP["camera_views"] = {
 <p>The cameras are set up for <b>machine vision</b> (top camera: white balance 6500 K manual, gamma 130, saturation 40,
 no sharpening): good for fiducials and tape holes, poor for reading the marking on a chip. A <b>view</b> is a saved set
 of camera settings: the device settings (value / auto of brightness, contrast, saturation, gamma, gain, sharpness,
-back light compensation, white balance, exposure ...) and OpenPnP's software colour balance.</p>
+back light compensation, white balance, exposure ...), OpenPnP's software colour balance and, in some views, the
+<b>ring light</b> (brightness / colour by M150; OpenPnP's own light switching paused while the view is on).</p>
 <ul>
 <li><b>machine view</b>: the camera as configured, saved from the camera the first time. Every switch returns to it.</li>
 <li><b>human view</b>: natural colours for a person - the device defaults with automatic white balance and exposure,
 focus / zoom / mains frequency as in the machine view. <i>Test placement</i> takes its photo for you in this view (the
 analysis still uses the machine view) and switches back at once.</li>
-<li>More views under any name, e.g. tuned for reading laser marking.</li>
+<li><b>Candidate views</b> for reading laser marking (added once; ideas to be judged on a real part): <i>human: Opulo
+reference</i> (Opulo's documented top-camera values, neutral 4000 K), <i>marking: darker + sharper</i>, <i>marking: dim
+ring</i> (less glare), <i>marking: red light</i> (red ring, grey picture), <i>marking: ring off (side lamp)</i> (hold a
+lamp low at the side: laser marks light up on the dark body).</li>
+<li>More views under any name.</li>
 </ul>
+<p><b>Find the best view:</b> put a part under the camera, <i>Compare views...</i>: one photo per selected view, side by
+side (click one for the whole photo). The photos and their settings are saved in
+<code>lumen/camera-views/compare-&lt;time&gt;</code>. Pick the winner under <i>Test placement photo for you</i>.</p>
 <p><b>Tune a view:</b> <i>Apply view</i>, change the camera in OpenPnP (Machine Setup &gt; Cameras &gt; Top &gt; Device
 Settings) while the camera looks at a part, <i>Save camera settings as...</i> under the view's name, then <i>Back to
 machine view</i>. <i>Test photo</i> shows a view without leaving the machine view.</p>
@@ -409,7 +417,8 @@ machine view</i>. <i>Test photo</i> shows a view without leaving the machine vie
 save the configuration; vision (fiducials, feeders, inspection, golden samples) expects the machine view. Closing this
 window offers to go back; a camera left in another view gets its machine view back at the next start of OpenPnP.
 Stored in <code>lumen/camera-views.json</code>.</p>
-""" + MOVES % "none: only camera settings (and a capture for <i>Test photo</i>).",
+""" + MOVES % ("none: only camera settings, the ring light for views with their own light (machine enabled), "
+                 "and captures for <i>Test photo</i> / <i>Compare views</i>."),
     "tips": {
         "Camera:": "Which camera. The top camera is preselected.",
         "Test placement photo for you:": "The view the test placement uses for the photo shown to you (off: only the "
@@ -419,7 +428,10 @@ Stored in <code>lumen/camera-views.json</code>.</p>
         "Test photo": "Switch to the selected view, take one photo, switch back; the photo opens zoomable.",
         "Save camera settings as...": "Save what the camera has NOW (e.g. tuned in OpenPnP's Device Settings) as a view. "
                                       "Replacing 'machine view' changes what every switch returns to - asks first.",
-        "Reset human view to defaults": "Human view = the device defaults with automatic white balance and exposure again.",
+        "Compare views...": "One photo per selected view with the part under the camera, shown side by side and "
+                            "saved; the camera ends in the view it had.",
+        "Reset built-in views": "Add the human view and the candidate views that are missing, or reset all of them "
+                                "to their built-in values.",
         "Delete view": "Forget the selected view (not the machine view, not the view the camera is in).",
         "Close": "Close; asks to go back to the machine view if a camera is in another view.",
     },
