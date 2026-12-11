@@ -282,3 +282,75 @@ def cover_edge_photo(machine, feeder, sign, behind_mm=5.0):
     edge = find_edge(rows, pick_row, sign, 1.0 / uy)
     return {"edge_mm": None if edge is None else abs(edge - pick_row) * uy, "image": img, "pick_row": pick_row,
             "edge_row": edge, "col": (cx - half, cx + half), "upp": (ux, uy)}
+
+
+# ---------------------------------------------------------------------------------------
+# camera: parts lying open in the window (which feeders need an unfeed; was it successful)
+# ---------------------------------------------------------------------------------------
+MIN_POCKETS = 2          # "no part left" only when a photo really analysed this many pockets
+
+
+def window_verdict(part_at_pick, parts_visible, behind_parts, tape="", pick_pockets=None, behind_pockets=None):
+    """-> (needs_unfeed True / False / None (cannot tell), text).  part_at_pick / parts_visible / pick_pockets: the
+    check photo at the pick location; behind_parts / behind_pockets: the photo behind it, up to the cover edge (None:
+    not analysed).  A part is enough for True; "no part" (False) needs both photos with MIN_POCKETS pockets analysed -
+    a missed part would wrongly confirm an unfeed."""
+    n_pick = int(parts_visible or 0) + (1 if part_at_pick and not parts_visible else 0)
+    n_back = int(behind_parts or 0)
+    if n_pick or n_back:
+        return True, "parts open in the window: %d at / around the pick location, %d further back" % (n_pick, n_back)
+    if part_at_pick is None and behind_parts is None:
+        return None, "cannot tell (%s) - look at the photos" % (tape or "no tape analysis")
+    thin = []
+    if (pick_pockets or 0) < MIN_POCKETS:
+        thin.append("pick location: %d pocket(s) analysed" % (pick_pockets or 0))
+    if (behind_pockets or 0) < MIN_POCKETS:
+        thin.append("further back: %s" % ("not analysed" if behind_parts is None
+                                           else "%d pocket(s) analysed" % (behind_pockets or 0)))
+    if thin:
+        return None, "no part seen, but too little analysed (%s) - look at the photos" % ", ".join(thin)
+    return False, "no part open in the window (%d + %d empty pockets seen)" % (pick_pockets, behind_pockets)
+
+
+def parts_before_edge(pockets, pick_row, edge_row, sign):
+    """(parts, pockets) between the pick location and the cover edge (rows; sign: +1 = behind is down)."""
+    parts = n = 0
+    for q in pockets or []:
+        y = q.get("y", 0)
+        if (y - pick_row) * sign < -5:              # in front of the pick location: the pick photo saw it
+            continue
+        if edge_row is not None and (y - edge_row) * sign > 0:
+            continue
+        n += 1
+        if q.get("part"):
+            parts += 1
+    return parts, n
+
+
+def window_check(machine, feeder, save_dir=None, behind_mm=5.0):
+    """Check photo at the pick location (feedercheck.check_feeder) + one photo behind it (up to the cover edge).
+    Camera motion only.  Call inside a machine task.  Returns {needs, text, pick (check result), behind_parts,
+    edge_mm, images}."""
+    from lumen import feedercheck, tapevision
+    r1 = feedercheck.check_feeder(machine, feeder, save_dir)
+    out = {"pick": r1, "behind_parts": None, "edge_mm": None, "images": [r1.get("image")]}
+    try:
+        pick = feeder.getPickLocation()
+        sign = feedercheck.nose_sign(pick.getY(), r1, feedercheck.all_slot_ys(machine))
+        rb = cover_edge_photo(machine, feeder, sign, behind_mm)
+        out["edge_mm"] = None if rb["edge_mm"] is None else rb["edge_mm"]
+        a = tapevision.analyse_java(rb["image"], rb["upp"][0])
+        if not a.get("error"):
+            out["behind_parts"], out["behind_pockets"] = parts_before_edge(a.get("pockets"), rb["pick_row"],
+                                                                           rb["edge_row"], sign)
+        if save_dir:
+            tag = "".join(c for c in str(feeder.getHardwareId() or feeder.getName()) if c.isalnum())
+            out["images"].append(feedercheck._save(rb["image"], a, save_dir, "slot%s-%s-behind" % (
+                r1.get("slot", "x"), tag)))
+    except Exception as e:                            # noqa: BLE001 - the pick photo still counts
+        out["behind_error"] = str(e)
+    out["needs"], out["text"] = window_verdict(r1.get("part_at_pick"), r1.get("parts_visible"), out["behind_parts"],
+                                               r1.get("tape", ""), r1.get("pockets"), out.get("behind_pockets"))
+    if out["edge_mm"] is not None:
+        out["text"] += "; window edge %.1f mm behind the pick location" % out["edge_mm"]
+    return out

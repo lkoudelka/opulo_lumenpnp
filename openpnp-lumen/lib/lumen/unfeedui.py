@@ -110,7 +110,8 @@ class Unfeed(object):
         sp.setPreferredSize(Dimension(1380, 330))
         root.add(sp, BorderLayout.CENTER)
         b = JPanel(FlowLayout(FlowLayout.RIGHT))
-        for label, fn in (("Scan bus", self.scan), ("Select all", lambda: self.select(True)),
+        for label, fn in (("Scan bus", self.scan), ("Detect with camera", self.detect),
+                          ("Select all", lambda: self.select(True)),
                           ("Select none", lambda: self.select(False)), ("Unfeed selected", lambda: self.go(False)),
                           ("Restore selected", lambda: self.go(True)), ("Back 0.5 mm", lambda: self.nudge(False)),
                           ("Forward 0.5 mm", lambda: self.nudge(True)), ("Check with camera", self.check),
@@ -382,19 +383,64 @@ class Unfeed(object):
 
     # -- camera --------------------------------------------------------------------------------------------------
     def camera_checks(self, rows, forward):
-        """After unfeed: no part may be seen in the window.  After restore: a part at the pick location."""
+        """After unfeed (and Detect): no part may be open in the window (photo at the pick location + behind it).
+        After restore: a part at the pick location.  Returns {uuid: window_check result} for the window checks."""
+        out = {}
         for x in rows:
             if self.cancel:
                 break
             f = x["feeder"]
             try:
-                r = oppnp.run_machine_task(machine, lambda f=f: feedercheck.check_feeder(machine, f, self.save_dir))
+                if forward is True:
+                    r = oppnp.run_machine_task(machine, lambda f=f: feedercheck.check_feeder(machine, f, self.save_dir))
+                    x["check"] = check_text(r, True)
+                else:
+                    r = oppnp.run_machine_task(machine, lambda f=f: unfeed.window_check(machine, f, self.save_dir))
+                    out[x["uuid"]] = r
+                    x["check"] = window_text(r, forward)
             except ERRORS as e:
                 x["check"] = "camera check failed: %s" % e
                 continue
-            x["check"] = check_text(r, forward)
             self.log("%s: camera check: %s" % (x["name"], x["check"]))
             oppnp.on_ui(self.model.fireTableDataChanged)
+        return out
+
+    def detect(self):
+        """Camera over every feeder set up in OpenPnP (the ticked ones, or all on the bus): which have parts open in
+        the window - those are ticked for Unfeed."""
+        cand = [x for x in self.model.rows if x.get("movable") and x.get("feeder") is not None]
+        ticked = [x for x in cand if x["sel"]]
+        rows = ticked or cand
+        if not rows:
+            JOptionPane.showMessageDialog(self.frame, "Scan the bus first (feeders set up in OpenPnP are looked at).")
+            return
+        if JOptionPane.showConfirmDialog(
+                self.frame, "Look at %d feeder window(s) with the top camera (2 photos each, camera motion only)?\n"
+                "Feeders with parts open in the window are ticked for Unfeed; the others unticked." % len(rows),
+                "Detect with camera", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION:
+            return
+        if not self.start_work("Cannot look"):
+            return
+
+        def work():
+            try:
+                res = self.camera_checks(rows, None)
+                need = unsure = 0
+                for x in rows:
+                    r = res.get(x["uuid"])
+                    if r is None:
+                        continue
+                    x["sel"] = r["needs"] is not False          # cannot tell: ticked, look at the photo
+                    need += 1 if r["needs"] else 0
+                    unsure += 1 if r["needs"] is None else 0
+                other = [x for x in self.model.rows if x.get("movable") and x.get("feeder") is None]
+                self.say("camera: %d of %d feeder(s) have parts open in the window%s - ticked for Unfeed.%s"
+                         % (need, len(rows), (", %d cannot tell (ticked, look at the photos)" % unsure) if unsure else "",
+                            (" %d feeder(s) not set up in OpenPnP could not be looked at." % len(other)) if other else ""))
+            finally:
+                self.busy = False
+                oppnp.on_ui(self.model.fireTableDataChanged)
+        oppnp.in_background(work)
 
     def check(self):
         rows = [x for x in self.selected() if x.get("feeder") is not None]
@@ -484,6 +530,15 @@ class Unfeed(object):
                 r["edge_mm"], self.store.settings().get("margin_mm", 2.0), d, d),
             overlay, buttons=[("Use %.1f mm" % d, use, "Take this as the unfeed distance for all feeders.")],
             parent=self.frame)
+
+
+def window_text(r, forward):
+    """window_check result -> table text.  forward False: after an unfeed (none may be left)."""
+    if forward is False:
+        if r["needs"] is False:
+            return "OK - " + r["text"]
+        return "LOOK: " + r["text"]
+    return ("NEEDS UNFEED - " if r["needs"] else "nothing to unfeed - " if r["needs"] is False else "LOOK: ") + r["text"]
 
 
 def check_text(r, forward):

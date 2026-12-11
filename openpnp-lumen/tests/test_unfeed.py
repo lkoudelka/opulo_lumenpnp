@@ -130,6 +130,24 @@ try:
     rows2 = [200.0] * 300 + [60.0] * 10 + [200.0] * 90 + [30.0] * 100
     check("a short dark mark (a hole, a part) is not the edge", u.find_edge(rows2, 100, 1, 94.0) == 400)
     check("edge going up (rear-rail feeder)", u.find_edge(list(reversed(rows)), 399, -1, 94.0) == 99)
+
+    print("window: which feeders need an unfeed, was it successful")
+    V = u.window_verdict
+    check("a part at the pick location -> needs unfeed", V(True, 3, 2, "paper", 4, 3)[0] is True)
+    check("a part only further back -> needs unfeed", V(False, 0, 1, "paper", 4, 3)[0] is True)
+    check("no part, both photos with pockets analysed -> nothing to unfeed / unfeed OK",
+          V(False, 0, 0, "paper", 4, 3) == (False, "no part open in the window (4 + 3 empty pockets seen)"))
+    v = V(False, 0, 0, "paper", 1, 3)
+    check("no part seen but only 1 pocket analysed at the pick location -> cannot tell (never a false OK)",
+          v[0] is None and "too little analysed" in v[1], v)
+    v = V(False, 0, None, "paper", 4, None)
+    check("the photo behind not analysed -> cannot tell", v[0] is None and "further back: not analysed" in v[1], v)
+    v = V(None, None, None, "clear/black tape (part presence not detected)")
+    check("clear / black tape -> cannot tell, look at the photos", v[0] is None and "clear/black" in v[1], v)
+    pk = [{"y": 100, "part": True}, {"y": 300, "part": False}, {"y": 500, "part": True}, {"y": 900, "part": True}]
+    check("behind photo: pockets between the pick row and the cover edge (the one under the cover not counted)",
+          u.parts_before_edge(pk, 120, 700, 1) == (1, 2) and u.parts_before_edge(pk, 120, None, 1) == (2, 3)
+          and u.parts_before_edge(pk, 600, 200, -1) == (1, 2))
 finally:
     shutil.rmtree(d)
 
