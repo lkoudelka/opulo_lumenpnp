@@ -90,9 +90,58 @@ def measure(machine, gui, parent, part, feeder, nozzle, log, done=None, status=N
                 done(text)
             oppnp.on_ui(failed)
             return
+        res["image_dir"] = save_images(pkg.getId(), res.get("images") or [], log)
         oppnp.on_ui(lambda: done(confirm(parent, part, res, log, status)))
     oppnp.in_background(work)
     return True
+
+
+def save_images(package_id, images, log):
+    """The pipeline result image of every shot -> lumen/size-measure/<package>-<time>/NN-<angle>deg.png."""
+    import os
+    import time
+    from java.io import File
+    from javax.imageio import ImageIO
+    from org.openpnp.model import Configuration
+    if not [i for _, i in images if i is not None]:
+        return None
+    safe = "".join(c if c.isalnum() or c in "-_." else "_" for c in str(package_id))[:40]
+    d = os.path.join(str(Configuration.get().getConfigurationDirectory()), "lumen", "size-measure",
+                     "%s-%s" % (safe, time.strftime("%Y%m%d-%H%M%S")))
+    try:
+        os.makedirs(d)
+        for i, (a, img) in enumerate(images):
+            if img is not None:
+                ImageIO.write(img, "png", File(os.path.join(d, "%02d-%03ddeg.png" % (i + 1, int(a)))))
+        return d
+    except (Exception, JavaException) as e:
+        log("size measurement images not saved: %s" % e)
+        return None
+
+
+def show_images(parent, part, res):
+    """The shots side by side (pipeline result: the rectangle the measurement used, drawn on the shot)."""
+    from lumen import zoomview
+    items = [("%d. %.0f deg: %s" % (i + 1, s["angle"], "%.2f x %.2f mm" % (s["w"], s["h"]) if s.get("w") is not None
+                                    else "no rectangle"), img)
+             for i, (s, (_, img)) in enumerate(zip(res["shots"], res.get("images") or [])) if img is not None]
+    if not items:
+        return
+    zoomview.image_grid("Size measurement - %s" % part.getPackage().getId(), items,
+                        "Bottom vision pipeline result of each shot (the rectangle it found). Click a shot for the whole "
+                        "picture.%s" % ((" Saved in %s." % res["image_dir"]) if res.get("image_dir") else ""),
+                        parent=parent, crop=0.6)
+
+
+def failure_html(part, res):
+    """Why nothing is proposed and how to adjust the bottom-vision pipeline."""
+    d = res.get("diagnosis") or {}
+    hints = d.get("hints") or []
+    out = "<b>Adjust the bottom-vision pipeline</b>, then measure again:<ul>%s</ul>%s" % (
+        "".join("<li>%s</li>" % h for h in hints) or "<li>Look at the shot images: the part (body or all pads / "
+        "leads) must come out as one white area inside the mask, nothing else.</li>",
+        sizemeasure.where_to_adjust(res.get("pipeline"), part.getPackage().getId()))
+    return out
 
 
 def confirm(parent, part, res, log, status=None):
@@ -108,9 +157,18 @@ def confirm(parent, part, res, log, status=None):
     log("size measurement %s: %s -> %s" % (pkg.getId(), [(s["angle"], s.get("w"), s.get("h")) for s in res["shots"]],
                                            sm))
     if not sm["ok"]:
-        JOptionPane.showMessageDialog(parent, html + "Nothing applied. <i>Set by hand</i> takes the size from the "
-                                      "datasheet.</html>", TITLE, JOptionPane.WARNING_MESSAGE)
-        text = "size of %s not applied: %s" % (pkg.getId(), sm["why"])
+        hints = (res.get("diagnosis") or {}).get("hints") or []
+        log("size measurement %s: pipeline hints: %s" % (pkg.getId(), hints))
+        has_img = [i for _, i in (res.get("images") or []) if i is not None]
+        opts = (["Show shot images", "OK"] if has_img else ["OK"])
+        r = JOptionPane.showOptionDialog(
+            parent, _scroll(html + failure_html(part, res) + "<br><br>Nothing applied. <i>Set size by hand</i> takes "
+                            "the size from the datasheet.</html>"), TITLE, JOptionPane.DEFAULT_OPTION,
+            JOptionPane.WARNING_MESSAGE, None, opts, opts[0])
+        if has_img and r == 0:
+            show_images(parent, part, res)
+        text = "size of %s not applied: %s - adjust the bottom-vision pipeline (%s)" % (
+            pkg.getId(), sm["why"], (res.get("pipeline") or {}).get("name", "?"))
     elif JOptionPane.showConfirmDialog(parent, html + "Apply <b>%.2f x %.2f mm</b> (width x height) as the body size "
                                        "of package %s?</html>" % (sm["w"], sm["h"], pkg.getId()),
                                        TITLE, JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION:
@@ -122,6 +180,17 @@ def confirm(parent, part, res, log, status=None):
         log(text)
     status(text)
     return text
+
+
+def _scroll(html):
+    """A long html message in a scroll pane of a sensible width."""
+    from java.awt import Dimension
+    from javax.swing import JEditorPane, JScrollPane
+    t = JEditorPane("text/html", html)
+    t.setEditable(False)
+    sp = JScrollPane(t)
+    sp.setPreferredSize(Dimension(720, 420))
+    return sp
 
 
 def parse_size(text):

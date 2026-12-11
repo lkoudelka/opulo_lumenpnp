@@ -155,8 +155,12 @@ def render(panel, name):
 g, cls = load("Orientation_Setup.py")
 ui = g[cls]()
 rows0 = list(ui.model.rows)
-check("without CAD: rows for job parts, CAD pin 1 NOT DETECTED: no CAD data loaded",
-      rows0 and all(("CAD pin 1 NOT DETECTED" in r["status"] and "no CAD data loaded" in r["status"]) or r["matters"] is False
+import lumen.orientation as _ori_host
+_host_lib = bool(_ori_host.library_dirs())           # KiCad installed on this PC: its stock library counts as CAD data
+check("without CAD: rows for job parts, CAD pin 1 NOT DETECTED: no CAD data loaded%s"
+      % (" (KiCad stock library on this PC: 'no footprint name' instead)" if _host_lib else ""),
+      rows0 and all(("CAD pin 1 NOT DETECTED" in r["status"] and ("no CAD data loaded" in r["status"] or
+                     (_host_lib and "no package / footprint name" in r["status"]))) or r["matters"] is False
                     for r in rows0), [r["status"] for r in rows0][:2])
 rep0 = ui.report()
 check("detection report without CAD: every relevant part listed as NOT DETECTED, saved",

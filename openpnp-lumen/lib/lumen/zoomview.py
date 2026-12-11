@@ -332,3 +332,66 @@ def copy_image(img):
     Graphics2D.drawImage(g, img, 0, 0, None)
     Graphics2D.dispose(g)
     return out
+
+
+class _Clicked(MouseAdapter):
+    def __init__(self, fn):
+        MouseAdapter.__init__(self)
+        self.fn = fn
+
+    def mouseClicked(self, e):
+        self.fn()
+
+
+def thumbnail(img, side, crop=0.8):
+    """Centre square (crop x the shorter side) of an image, scaled to side pixels -> ImageIcon."""
+    from java.awt import Image
+    from javax.swing import ImageIcon
+    w, h = img.getWidth(), img.getHeight()
+    k = max(1, int(min(w, h) * crop))
+    sub = img.getSubimage((w - k) // 2, (h - k) // 2, k, k)
+    return ImageIcon(sub.getScaledInstance(side, side, Image.SCALE_SMOOTH))
+
+
+def image_grid(title, items, header, parent=None, crop=0.8, side=380, notes=None):
+    """Window: a grid of images [(caption, BufferedImage or None, optional error text)], centre squares; click =
+    the whole image zoomable (image_window).  notes: {caption: small second line}.  Returns the frame."""
+    from java.awt import GridLayout
+    from javax.swing import BorderFactory, JLabel, SwingConstants
+    f = JFrame(title)
+    f.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE)
+    cols = 3 if len(items) > 4 else 2
+    grid = JPanel(GridLayout(0, cols, 8, 8))
+    grid.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8))
+    for item in items:
+        cap_text, img = item[0], item[1]
+        err = item[2] if len(item) > 2 else None
+        cell = JPanel(BorderLayout(2, 2))
+        note = (notes or {}).get(cap_text)
+        cap = JLabel("<html><b>%s</b>%s</html>" % (cap_text, ("<br><small>%s</small>" % note) if note else ""))
+        cap.setPreferredSize(Dimension(side, 44))
+        cell.add(cap, BorderLayout.NORTH)
+        if img is None:
+            lab = JLabel("failed: %s" % (err or "no image"), SwingConstants.CENTER)
+            lab.setForeground(Color.RED)
+        else:
+            lab = JLabel(thumbnail(img, side, crop))
+            lab.setToolTipText("Click: the whole picture, zoomable")
+            lab.addMouseListener(_Clicked(lambda c=cap_text, i=img: image_window(
+                "%s - %s" % (title, c), i, "<b>%s</b>. Wheel = zoom, drag = pan, right click = fit." % c, parent=f)))
+        cell.add(lab, BorderLayout.CENTER)
+        grid.add(cell)
+    root = JPanel(BorderLayout(4, 4))
+    head = JEditorPane("text/html", "<html><body style='font-family:sans-serif;font-size:11pt'>%s</body></html>"
+                       % header)
+    head.setEditable(False)
+    root.add(head, BorderLayout.NORTH)
+    root.add(JScrollPane(grid), BorderLayout.CENTER)
+    f.setContentPane(root)
+    f.pack()
+    scr = f.getGraphicsConfiguration().getBounds()
+    f.setSize(min(f.getWidth() + 30, int(scr.width * 0.95)), min(f.getHeight() + 30, int(scr.height * 0.9)))
+    if parent is not None:
+        f.setLocationRelativeTo(parent)
+    f.setVisible(True)
+    return f

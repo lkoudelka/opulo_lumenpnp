@@ -41,6 +41,33 @@ r = sm.summarize(S((2.70, 1.60), (2.72, 1.62), (2.69, 1.59), (2.71, 1.61)) + [{"
                                                                               "error": "No result found"}])
 check("summarize: 4 good + 1 failed shot -> ok", r["ok"] and r["n"] == 4, r)
 
+# diagnose: why no size, what to adjust in the pipeline (LumenPnP default: mask 400 px, threshold 180, 0.0381 mm/px)
+INFO = {"name": "- Default Machine Bottom Vision -", "level": "the machine default, used by every package without its own",
+        "upp_mm": 0.0381, "stages": [{"type": "MaskCircle", "diameter": 400, "enabled": True},
+                                     {"type": "Threshold", "threshold": 180, "auto": False, "invert": False, "enabled": True}]}
+sh = S((0.05, 0.02), (0.0, 0.0), (0.04, 0.03), (0.05, 0.02), (0.05, 0.02))
+d = sm.diagnose(sh, sm.summarize(sh), INFO)
+check("diagnose: part on the nozzle but nothing seen -> lower the threshold (value named)",
+      len(d["hints"]) == 1 and "lower Threshold (now 180)" in d["hints"][0] and not d["block"], d)
+sh = S(*[(14.9, 14.8)] * 5)
+r = sm.summarize(sh)
+d = sm.diagnose(sh, r, INFO)
+check("diagnose: consistent 14.9 mm = the 15.2 mm mask -> blocked, raise the threshold",
+      r["ok"] and d["block"] and "Raise Threshold (now 180)" in d["hints"][0] and "15.2 mm" in d["hints"][0], d)
+sh = S((2.70, 1.60), (1.60, 2.70), (2.70, 1.60), (1.60, 2.70), (2.70, 1.60))
+d = sm.diagnose(sh, sm.summarize(sh), INFO)
+check("diagnose: rectangle changes with the turn -> reflections / nozzle / leads, see the shot images",
+      len(d["hints"]) == 1 and "changes with the nozzle turn" in d["hints"][0], d)
+sh = [{"angle": a, "w": None, "h": None, "error": "No result found"} for a in sm.ANGLES]
+d = sm.diagnose(sh, sm.summarize(sh), INFO)
+check("diagnose: no rectangle at all -> lower the threshold or the part is outside the mask",
+      "found no rectangle" in d["hints"][0] and "MaskCircle (diameter 400 px" in d["hints"][0], d)
+w = sm.where_to_adjust(INFO, "QFN-X")
+check("where to adjust: settings named, Packages > Bottom Vision > Edit, shared -> Specialize for the package",
+      "- Default Machine Bottom Vision -" in w and "<i>Bottom Vision</i> tab" in w and "Specialize for QFN-X" in w, w)
+w = sm.where_to_adjust(dict(INFO, level="this package"), "QFN-X")
+check("where to adjust: the package's own settings -> no Specialize", "Specialize" not in w, w)
+
 # simulated machine: package with pads but NO body size, tray 1 x 5
 head = machine.getDefaultHead()
 n1 = head.getNozzles()[0]
@@ -86,6 +113,13 @@ check("measured size plausible for pads 4.0 x 1.0 mm (the simulated camera draws
 check("part back into the tray: feed count as before (1), nozzle empty", tray.getFeedCount() == 1
       and n1.getPart() is None and "returned" in res["back"], (tray.getFeedCount(), res["back"]))
 check("nothing applied: package still without body size", pk.getFootprint().getBodyWidth() == 0.0)
+pi = res["pipeline"]
+check("pipeline info: the settings used, where they come from, mask / threshold of the pipeline",
+      pi.get("name") and "default" in pi.get("level", "") and pi.get("upp_mm") > 0
+      and any(st["type"] == "MinAreaRect" for st in pi["stages"]), pi)
+check("a pipeline result image for every shot", len(res["images"]) == 5 and all(i is not None for _, i in res["images"]),
+      res["images"])
+check("no hints for a good measurement", res["diagnosis"]["hints"] == [] and not res["diagnosis"]["block"], res["diagnosis"])
 _Sys.out.println("\n".join("    log: " + l for l in log))
 
 # end to end: OpenPnP's own size check (BodySize) rejects the part without body size, accepts it after applying
@@ -145,5 +179,31 @@ tray.setEnabled(False)
 src = sizemeasureui.source(machine, [part])
 check("source: no enabled feeder -> reason, nothing to measure with", src[0] is None and "feeder" in src[3], src[3])
 tray.setEnabled(True)
+
+# failed measurement: a pipeline that cannot see the part -> hints + where to adjust + the shot images saved
+from org.openpnp.vision.pipeline.stages import MaskCircle, Threshold
+bvs0 = AbstractPartAlignment.getInheritedVisionSettings(part, True)
+pl0 = bvs0.getPipeline()
+xml0 = pl0.toXmlString()
+for st in pl0.getStages():
+    if isinstance(st, MaskCircle):
+        st.setDiameter(4)                             # sees almost nothing of the part
+bvs0.setPipeline(pl0)
+bad = oppnp.run_machine_task(machine, lambda: sm.measure(machine, part, tray, n1, log.append))
+check("pipeline that cannot see the part: not proposed, hints name the pipeline problem",
+      not bad["summary"]["ok"] and bad["diagnosis"]["hints"], (bad["summary"], bad["diagnosis"]))
+html = sizemeasureui.failure_html(part, bad)
+check("failure text: 'Adjust the bottom-vision pipeline', the settings name, where to edit",
+      "Adjust the bottom-vision pipeline" in html and bad["pipeline"]["name"] in html and "Pipeline <i>Edit</i>" in html
+      and "(No result found.)" in html and "parameters (pThreshold, pDetail)" in html, html)
+dirn = sizemeasureui.save_images(pk.getId(), bad["images"], log.append)
+check("shot images saved (lumen/size-measure/<package>-<time>/NN-<angle>deg.png)",
+      dirn and sorted(os.listdir(dirn)) == ["01-000deg.png", "02-090deg.png", "03-180deg.png", "04-270deg.png",
+                                            "05-000deg.png"], (dirn, dirn and os.listdir(dirn)))
+check("part back into the tray after the failed measurement too", tray.getFeedCount() == 1 and n1.getPart() is None,
+      (tray.getFeedCount(), bad["back"]))
+pl0.fromXmlString(xml0)
+bvs0.setPipeline(pl0)
+_Sys.out.println("\n".join("    log: " + l for l in log[-8:]))
 _Sys.out.println("\n%d/%d checks passed" % (sum(results), len(results)))
 _Sys.exit(0 if all(results) else 1)

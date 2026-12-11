@@ -329,7 +329,11 @@ if os.path.exists(os.path.join(REAL, "Panel.kicad_pcb")):
         pr = subprocess.run(TOOL + list(args), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
         return pr.returncode, pr.stdout
     rc, out = tool()
-    check("checker, nothing given: exit 2 'no usable input'", rc == 2 and "NO USABLE INPUT" in out, rc)
+    if o.library_dirs():                               # KiCad installed on this PC: its stock library is CAD data
+        check("checker, nothing given but the KiCad stock library on this PC: it is used, no 'no usable input'",
+              rc != 2 and "NO USABLE INPUT" not in out, rc)
+    else:
+        check("checker, nothing given: exit 2 'no usable input'", rc == 2 and "NO USABLE INPUT" in out, rc)
     rc, out = tool("--cad", os.path.join(REAL, "Panel.kicad_pcb"))
     check("checker, board file of another revision: refused for positions, all 42 relevant parts by footprint name (exit 3)",
           rc == 3 and "REFUSED" in out and "OK, 42 placement(s) only by footprint name" in out, out.strip().split("\n")[-1])

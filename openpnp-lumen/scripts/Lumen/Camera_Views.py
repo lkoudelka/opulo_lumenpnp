@@ -32,13 +32,12 @@ reload(lumen.zoomview)
 from lumen import camviews as cv, oppnp, zoomview
 from lumen.oppnp import JavaException
 
-from java.awt import BorderLayout, Color, Dimension, FlowLayout, Font, GridLayout, Image
-from java.awt.event import MouseAdapter, WindowAdapter
+from java.awt import BorderLayout, Dimension, FlowLayout, Font
+from java.awt.event import WindowAdapter
 from java.io import File
 from javax.imageio import ImageIO
-from javax.swing import (BorderFactory, DefaultListModel, ImageIcon, JButton, JComboBox, JFrame, JLabel, JList,
-                         JOptionPane, JPanel, JScrollPane, JTextArea, ListSelectionModel, SwingConstants,
-                         WindowConstants)
+from javax.swing import (BorderFactory, DefaultListModel, JButton, JComboBox, JFrame, JLabel, JList, JOptionPane,
+                         JPanel, JScrollPane, JTextArea, ListSelectionModel, WindowConstants)
 
 OFF = "(off: the machine view photo only)"
 
@@ -59,25 +58,8 @@ class _Closing(WindowAdapter):
         self.owner.close()
 
 
-class _Click(MouseAdapter):
-    def __init__(self, fn):
-        MouseAdapter.__init__(self)
-        self.fn = fn
-
-    def mouseClicked(self, e):
-        self.fn()
-
-
 def _safe(name):
     return "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in name)[:40]
-
-
-def _thumb(img, side):
-    """Centre square of the frame (the part under the camera), scaled to side pixels."""
-    w, h = img.getWidth(), img.getHeight()
-    k = int(min(w, h) * 0.8)
-    sub = img.getSubimage((w - k) // 2, (h - k) // 2, k, k)
-    return ImageIcon(sub.getScaledInstance(side, side, Image.SCALE_SMOOTH))
 
 
 class CameraViews(object):
@@ -344,37 +326,12 @@ class CameraViews(object):
         oppnp.in_background(work)
 
     def compare_window(self, c, res, out_dir):
-        f = JFrame("Compare views - %s" % c.getName())
-        cols = 3 if len(res) > 4 else 2
-        grid = JPanel(GridLayout(0, cols, 8, 8))
-        grid.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8))
-        for i, (n, img, err) in enumerate(res):
-            cell = JPanel(BorderLayout(2, 2))
-            note = cv.preset_note(n)
-            cap = JLabel("<html><b>%d. %s</b>%s</html>" % (i + 1, n, ("<br><small>%s</small>" % note) if note else ""))
-            cap.setPreferredSize(Dimension(380, 44))
-            cell.add(cap, BorderLayout.NORTH)
-            if img is None:
-                lab = JLabel("failed: %s" % err, SwingConstants.CENTER)
-                lab.setForeground(Color.RED)
-            else:
-                lab = JLabel(_thumb(img, 380))
-                lab.setToolTipText("Click: the whole photo, zoomable")
-                lab.addMouseListener(_Click(lambda n=n, img=img: zoomview.image_window(
-                    "%s - %s" % (c.getName(), n), img, "Camera <b>%s</b> in <b>%s</b>. Wheel = zoom, drag = pan, "
-                    "right click = fit." % (c.getName(), n), parent=f)))
-            cell.add(lab, BorderLayout.CENTER)
-            grid.add(cell)
-        root = JPanel(BorderLayout(4, 4))
-        root.add(JLabel("  Centre of each photo; click one for the whole photo. Saved in %s (views.txt lists the "
-                        "settings). The camera is back in the view it had." % out_dir), BorderLayout.NORTH)
-        root.add(JScrollPane(grid), BorderLayout.CENTER)
-        f.setContentPane(root)
-        f.pack()
-        scr = f.getGraphicsConfiguration().getBounds()
-        f.setSize(min(f.getWidth() + 30, int(scr.width * 0.95)), min(f.getHeight() + 30, int(scr.height * 0.9)))
-        f.setLocationRelativeTo(self.frame)
-        f.setVisible(True)
+        zoomview.image_grid("Compare views - %s" % c.getName(),
+                            [("%d. %s" % (i + 1, n), img, err) for i, (n, img, err) in enumerate(res)],
+                            "Centre of each photo; click one for the whole photo. Saved in %s (views.txt lists the "
+                            "settings). The camera is back in the view it had." % out_dir, parent=self.frame,
+                            notes=dict(("%d. %s" % (i + 1, n), cv.preset_note(n)) for i, (n, _, _) in enumerate(res)
+                                       if cv.preset_note(n)))
 
     def close(self):
         c = [k for k in self.cams if self.store.active(k.getName()) != cv.MACHINE]
