@@ -328,7 +328,10 @@ fails OpenPnP's bottom-vision size check on every part ("width too large: nomina
 part is fed and picked from its feeder, shown to the bottom camera 5 times (nozzle turned 0 / 90 / 180 / 270 / 0 deg,
 OpenPnP's own pipeline - the size its check compares) and given back into the feeder. You see the 5 results; only
 when they agree within 10 % is the median proposed, and it is applied as the package's body size only when you
-confirm. Needs an empty nozzle with a fitting tip loaded and a usable feeder; also with the job paused.</p>
+confirm. Needs an empty nozzle with a fitting tip loaded and a usable feeder; also with the job paused.
+No size from the shots: the window says what to <b>adjust in the bottom-vision pipeline</b> (threshold, mask circle,
+pipeline parameters), which vision settings were used and where to change them (<i>Packages</i> tab &gt; package &gt;
+<i>Bottom Vision</i> &gt; Pipeline <i>Edit</i>); <i>Show shot images</i> shows what the pipeline found.</p>
 <p><b>Copy part ID</b>: for the search field of OpenPnP's <i>Feeders</i> tab (tray feeders are all called
 "ReferenceTrayFeeder", the part finds them).</p>
 <p><i>Show on feeder LEDs</i>: green = needed and ready, red = needed but has an issue, off = not used by the job.</p>
@@ -571,6 +574,7 @@ test placement stopped on its first part with "width too large: nominal 0.000"):
 <b>Measure body size...</b> - after you confirm, one part is fed and picked from its feeder, shown to the bottom camera
 5 times (nozzle turned 0 / 90 / 180 / 270 / 0 deg) and given back; only when the shots agree within 10 % is their
 median proposed, and it is applied only when you confirm (the same as <i>Job Readiness &gt; Measure body size</i>).
+When the shots give no size, it tells what to adjust in the bottom-vision pipeline and where, with the shot images.
 No part at hand, or the shots disagree: <b>Set size by hand...</b> takes width x height in mm from the datasheet (what
 the bottom camera sees: leads included for SOT / QFP). <i>Orientation Setup</i> opens this window on such a package
 before a test placement.</p>
