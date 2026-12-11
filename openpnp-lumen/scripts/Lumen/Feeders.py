@@ -40,6 +40,8 @@ import lumen.jobinfo
 import lumen.zoomview
 import lumen.partmatch
 import lumen.feederassign
+import lumen.unfeed
+import lumen.unfeedui
 reload(lumen.oppnp)
 reload(lumen.helptext)
 reload(lumen.uihelp)
@@ -52,6 +54,8 @@ reload(lumen.jobinfo)
 reload(lumen.zoomview)
 reload(lumen.partmatch)
 reload(lumen.feederassign)
+reload(lumen.unfeed)
+reload(lumen.unfeedui)
 from lumen import feederassign, feedercheck, feederopts, feedwatch, jobinfo, oppnp, pickvac, zoomview
 from lumen.oppnp import JavaException
 
@@ -374,6 +378,10 @@ class PartCheck(object):
         self.assign = feederassign.FeederAssign(machine, gui, scripting, fr)
         self.tabs.addTab("Assign feeders (new board)", None, self.assign.panel,
                          lumen.helptext.HELP["feeders"]["tabs"]["Assign feeders (new board)"])
+        # -- tab 4: unfeed / restore all Photon feeders (changing parts, taking feeders out) --------------------
+        self.unfeed = lumen.unfeedui.Unfeed(machine, gui, scripting, fr)
+        self.tabs.addTab("Unfeed / restore", None, self.unfeed.panel,
+                         lumen.helptext.HELP["feeders"]["tabs"]["Unfeed / restore"])
         root.add(self.tabs, BorderLayout.CENTER)
         b2 = JPanel(FlowLayout(FlowLayout.RIGHT))
         self.search_on_enable = JCheckBox("search feeder addresses when the machine is enabled",
