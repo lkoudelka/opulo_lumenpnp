@@ -195,6 +195,44 @@ wait(ui2)
 ui2.mark_ready()
 wait(ui2)
 check("Mark as ready: forgotten, enabled again", ui2.store.feeder(r3["uuid"]) is None and flag(op[3]))
+# Detect with camera: the simulated camera shows no tape, so the analysis is stubbed per feeder
+seen = {3: (True, 3, 2, 4, 3), 12: (False, 0, 0, 4, 3)}       # part_at_pick, visible, behind, pockets, behind pockets
+
+
+def fake_window(machine_, f, save_dir=None):
+    a = f.getSlotAddress()
+    pa, vis, beh, pp, bp = seen[int(a)]
+    n, t = unfeed.window_verdict(pa, vis, beh, "paper", pp, bp)
+    return {"needs": n, "text": t, "pick": {}, "behind_parts": beh, "edge_mm": 7.2, "images": []}
+
+
+_orig_wc = unfeed.window_check
+unfeed.window_check = fake_window
+op[7].setSlotAddress(12)
+ui3 = make()
+ui3.scan()
+wait(ui3)
+ui3.select(False)
+ui3.detect()
+wait(ui3)
+sel = dict((x["addr"], x["sel"]) for x in ui3.model.rows)
+chk = dict((x["addr"], x.get("check", "")) for x in ui3.model.rows)
+check("Detect: the feeder with parts open in the window ticked, the empty one not, the one not in OpenPnP untouched",
+      sel.get(3) is True and sel.get(12) is False and sel.get(9) is False
+      and chk[3].startswith("NEEDS UNFEED") and chk[12].startswith("nothing to unfeed"), (sel, chk))
+# unfeed with the camera check afterwards: the window must be empty now
+seen[3] = (False, 0, 0, 4, 3)
+ui3.cam_check.setSelected(True)
+ui3.pause.setText("0.0")
+ui3.dist.setText("1.0")
+ui3.go(False)
+wait(ui3)
+r3 = [x for x in ui3.model.rows if x["addr"] == 3][0]
+check("unfeed + camera check: 'OK - no part open in the window'", r3["check"].startswith("OK - no part open"), r3["check"])
+seen[3] = (False, 0, 0, 1, 3)
+ui3.camera_checks([r3], False)
+check("too few pockets analysed after an unfeed -> LOOK, never a false OK", r3["check"].startswith("LOOK"), r3["check"])
+unfeed.window_check = _orig_wc
 check("camera check text: after unfeed / restore",
       unfeedui.check_text({"part_at_pick": False, "parts_visible": 0, "pockets": 3}, False).startswith("OK")
       and unfeedui.check_text({"part_at_pick": True, "parts_visible": 2, "pocket_dx": 0.1, "pocket_dy": 0.05},

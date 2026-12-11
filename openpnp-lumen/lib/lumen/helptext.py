@@ -535,8 +535,11 @@ firmware changed, or the feeder moved to another slot (scan first) - so it is re
 <ul><li><b>Unfeed distance:</b> from the pick location back past the window edge where the cover starts. <i>Measure with
 camera...</i> on one feeder with paper tape: the top camera looks behind the pick location, finds the window edge and
 proposes edge + half a pocket pitch + 2 mm (all Photon feeders have the same window).</li>
-<li><b>Camera:</b> <i>one feeder at a time</i> puts the top camera over each feeder's window while it moves - watch it
-in OpenPnP's camera view. <i>Check with the camera afterwards</i>: after an unfeed no part may be left in the window,
+<li><b>Camera:</b> <i>Detect with camera</i> looks into every window (a photo at the pick location and one behind it,
+up to the cover edge) and ticks the feeders with parts lying open - those need the unfeed; clear / black tape: cannot
+tell, ticked, look at the photos. <i>One feeder at a time</i> puts the top camera over each feeder's window while it
+moves - watch it in OpenPnP's camera view. <i>Check with the camera afterwards</i>: after an unfeed the same two photos
+must show no part left in the window,
 after a restore the part must be at the pick location (paper tape; clear / black tape: look at the photo). The same
 check as <i>Job feeders &gt; Check selected</i>.</li>
 <li><b>Safety:</b> a move is never sent twice (a lost reply could mean it moved already): such a feeder is
@@ -580,12 +583,16 @@ HELP["feeders"]["tips"].update({
     "Pause [s]:": "Wait between the steps (the tape settles). Default 0.6 s.",
     "one feeder at a time, top camera over its window (watch OpenPnP's camera view)": "Off: all ticked feeders step "
         "together (fast). On: feeder by feeder, the top camera over the moving window.",
-    "check with the camera afterwards": "After Unfeed: no part left in the window. After Restore: the part at the pick "
-                                        "location, pocket offset. Photos in lumen/feeder-check.",
+    "check with the camera afterwards": "After Unfeed: no part left open in the window (photo at the pick location + "
+                                        "behind it). After Restore: the part at the pick location, pocket offset. "
+                                        "Photos in lumen/feeder-check.",
     "disable the feeders in OpenPnP while unfed": "A job cannot feed from an unfed feeder; Restore / Mark as ready enables "
                                                   "it again (only if it was enabled before).",
     "Scan bus": "Find every Photon feeder on the bus (addresses 1..50 and the configured ones): UUID, firmware, the "
                 "saved unfeed state. No motion.",
+    "Detect with camera": "Top camera over each feeder set up in OpenPnP (the ticked ones, or all scanned): 2 photos "
+                          "(pick location + behind it up to the cover edge); feeders with parts open in the window "
+                          "are ticked for Unfeed. Camera motion only.",
     "Unfeed selected": "Drive the ticked feeders' tape back by the unfeed distance, slowly (asks first).",
     "Restore selected": "Drive the ticked unfed feeders forward by the distance each went back (asks first).",
     "Back 0.5 mm": "Correction: the ticked feeders' tape 0.5 mm back (counted in the saved distance).",
