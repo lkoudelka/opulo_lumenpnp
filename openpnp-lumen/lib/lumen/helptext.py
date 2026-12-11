@@ -287,7 +287,8 @@ HELP["firmware_update"] = {
 <ol><li><i>Choose...</i> the firmware binary (application .bin with bus-update entry, max 31,744 B; not *-factory.bin).</li>
 <li><i>Scan bus</i>: lists every answering feeder with its firmware.</li>
 <li>Tick feeders (only ones with the bus loader can be ticked), <i>Update selected feeders</i>.</li></ol>
-<p>Feeders with old firmware need the one-time dongle flash of the *-factory.bin first. An interrupted feeder
+<p>Feeders with old firmware need the one-time dongle flash of the *-factory.bin first: before taking them out, use
+<i>Feeders &gt; Unfeed / restore</i> (the open parts go under the cover; Restore afterwards). An interrupted feeder
 (magenta LED) is listed as "in bus loader" and can be finished. Logs: ~/.openpnp2/lumen/logs/feeder-update-*.</p>
 """ + MOVES % "none (bus messages only). No job may be running.",
     "tips": {
@@ -523,6 +524,25 @@ hand</i> only.</p>
 search runs (the same as <i>Machines &gt; Feeders &gt; Photon global config &gt; Search</i>; about 3 s for 48 feeders, no
 motion). Every feeder gets its current slot address; one that does not answer loses it, and an unknown feeder is added
 by OpenPnP. The OpenPnP log line "Lumen feeder-search" says what changed.</p>
+<p><b>Unfeed / restore</b> (all Photon feeders on the bus; the feeder firmware moves the tape, the head moves only
+for the camera): before you change the parts in feeders or take feeders out (a firmware change by hand), <i>Unfeed</i>
+drives the tape BACK so the parts lying open in the feeder window go under the feeder cover and cannot jump out or be
+lost. It goes slowly: short steps (default 1 mm) with a pause - the firmware drives every move at full power, a short
+move never gets fast. The distance each feeder went back is saved after every step (<code>lumen/unfeed.json</code>, per
+feeder UUID); <i>Restore</i> drives each feeder FORWARD by exactly that distance - also after OpenPnP was closed, the
+firmware changed, or the feeder moved to another slot (scan first) - so it is ready to feed where it was.
+<i>Restore</i> is for the same tape: after loading a NEW tape use <i>Mark as ready</i> instead.
+<ul><li><b>Unfeed distance:</b> from the pick location back past the window edge where the cover starts. <i>Measure with
+camera...</i> on one feeder with paper tape: the top camera looks behind the pick location, finds the window edge and
+proposes edge + half a pocket pitch + 2 mm (all Photon feeders have the same window).</li>
+<li><b>Camera:</b> <i>one feeder at a time</i> puts the top camera over each feeder's window while it moves - watch it
+in OpenPnP's camera view. <i>Check with the camera afterwards</i>: after an unfeed no part may be left in the window,
+after a restore the part must be at the pick location (paper tape; clear / black tape: look at the photo). The same
+check as <i>Job feeders &gt; Check selected</i>.</li>
+<li><b>Safety:</b> a move is never sent twice (a lost reply could mean it moved already): such a feeder is
+<i>UNCERTAIN</i> - check with the camera, correct with <i>Back / Forward 0.5 mm</i>, then <i>Mark as ready</i> or
+<i>Restore</i>. Unfed feeders are disabled in OpenPnP until restored (tick box), so a job does not feed from them.
+<i>Stop</i> ends after the step in progress; the done distance is kept.</li></ul></p>
 <p><b>Assign feeders (new board)</b>: """ + HELP["feeder_assist"]["html"].split("<p><b>Tab Assign feeders</b> (new board / panel): ", 1)[-1],
     "tips": {},
     "columns": {},
@@ -532,6 +552,8 @@ by OpenPnP. The OpenPnP log line "Lumen feeder-search" says what changed.</p>
         "Options per feeder": HELP["part_check"]["tabs"]["Options per feeder"],
         "Assign feeders (new board)": "A new board / panel: which set-up feeder holds each part (name matching), applied "
                                       "after your confirmation.",
+        "Unfeed / restore": "Every Photon feeder on the bus: tape driven back slowly so the open parts go under the cover "
+                            "(changing parts, taking feeders out), and forward again by the same distance.",
     },
 }
 for _k in ("part_check", "feeder_assist"):
@@ -548,6 +570,38 @@ HELP["feeders"]["tips"].update({
     "search feeder addresses when the machine is enabled": "OpenPnP's Photon bus search (Photon global config > Search) "
                                     "at every machine enable: slot addresses up to date, ~3 s, no motion. Logged as "
                                     "'Lumen feeder-search'.",
+})
+HELP["feeders"]["tips"].update({
+    "Unfeed distance [mm]:": "How far the tape goes back: past the window edge where the cover starts. Measure with "
+                             "camera..., or type it (mm, 0.1 steps).",
+    "Measure with camera...": "Tick ONE feeder with paper tape: the top camera looks behind its pick location, finds the "
+                              "window edge and proposes the unfeed distance (camera motion only).",
+    "Step:": "Tape moved per command: short steps stay slow (the firmware drives each move at full power). Default 1 mm.",
+    "Pause [s]:": "Wait between the steps (the tape settles). Default 0.6 s.",
+    "one feeder at a time, top camera over its window (watch OpenPnP's camera view)": "Off: all ticked feeders step "
+        "together (fast). On: feeder by feeder, the top camera over the moving window.",
+    "check with the camera afterwards": "After Unfeed: no part left in the window. After Restore: the part at the pick "
+                                        "location, pocket offset. Photos in lumen/feeder-check.",
+    "disable the feeders in OpenPnP while unfed": "A job cannot feed from an unfed feeder; Restore / Mark as ready enables "
+                                                  "it again (only if it was enabled before).",
+    "Scan bus": "Find every Photon feeder on the bus (addresses 1..50 and the configured ones): UUID, firmware, the "
+                "saved unfeed state. No motion.",
+    "Unfeed selected": "Drive the ticked feeders' tape back by the unfeed distance, slowly (asks first).",
+    "Restore selected": "Drive the ticked unfed feeders forward by the distance each went back (asks first).",
+    "Back 0.5 mm": "Correction: the ticked feeders' tape 0.5 mm back (counted in the saved distance).",
+    "Forward 0.5 mm": "Correction: the ticked feeders' tape 0.5 mm forward (counted in the saved distance).",
+    "Check with camera": "Camera check of the ticked feeders now: part at the pick location, parts in the window.",
+    "Mark as ready": "Forget the saved unfeed of the ticked feeders (new tape loaded, or checked ready by eye); enables "
+                     "them in OpenPnP again.",
+    "Stop": "Stop after the step in progress; the distance done is kept.",
+})
+HELP["feeders"]["columns"].update({
+    "Move": "Tick the feeders to unfeed / restore / correct / check.",
+    "Addr": "Bus address (slot) the feeder answered at in the last scan.",
+    "Firmware": "Feeder firmware version (bus loader: it cannot move until its firmware is updated).",
+    "State": "ready, or how far it went back and since when, or UNCERTAIN (check with the camera).",
+    "Last action": "Result of the last unfeed / restore / correction.",
+    "Camera check": "Result of the camera check after unfeed / restore (OK, or LOOK: see the photo).",
 })
 HELP["feeders"]["columns"].update({
     "References": "Placements of the job this feeder serves (not placed first).",
