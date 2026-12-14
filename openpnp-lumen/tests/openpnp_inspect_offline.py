@@ -77,6 +77,24 @@ out = os.path.join(tempfile.mkdtemp(), "C7.png")
 res.update(_image=raw, image=out)
 ins.save_annotated(res, "C7  C_0402")
 check("save_annotated writes <ref>.png", os.path.isfile(out) and ImageIO.read(File(out)).getWidth() == w0)
+S.out.println("chip parts: false 'missing' from the bench 2026-12-14 (operator verified, real photos)")
+C14 = os.path.expanduser(os.environ.get("CHIP_IMAGES_1214", "~/claude/opulo/_testdata/inspection-1214"))
+if os.path.isfile(os.path.join(C14, "truth.json")):
+    t14 = json.load(open(os.path.join(C14, "truth.json")))
+    got14 = {}
+    for ref, p in sorted(t14["parts"].items()):
+        r14 = ins.analyse(ImageIO.read(File(os.path.join(C14, ref + ".png"))), p["upp"], p["package"], p["length"],
+                          p["width"], p["rot"], None, fixed=p["fixed"])
+        got14[ref] = r14["verdict"]
+    bad = [(r, got14[r]) for r, p in t14["parts"].items() if p["present"] != (not got14[r].startswith("FAIL"))]
+    check("black resistors on mask over copper, light 0402 caps: present -> not FAIL; bare pads -> FAIL (%d photos)"
+          % len(got14), not bad, bad)
+    check("the verified resistors / caps: OK (were FAIL 'bare pads' / CHECK 'terminations not found')",
+          all(got14[r] == "OK" for r, p in t14["parts"].items() if p["present"]),
+          [(r, got14[r]) for r, p in t14["parts"].items() if p["present"] and got14[r] != "OK"])
+else:
+    S.out.println("  (no %s: skipped)" % C14)
+
 S.out.println("chip parts: terminations (real 0603 bench images, 2026-11-26)")
 C = os.path.expanduser(os.environ.get("CHIP_IMAGES", "~/claude/opulo/_testdata/inspection-0603"))
 if os.path.isfile(os.path.join(C, "truth.json")):
