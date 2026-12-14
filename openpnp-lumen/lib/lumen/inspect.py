@@ -262,7 +262,17 @@ def find_body(image, upp, length, width, expect_rot, channel="blue", polarity=No
 # Chip parts have a clearer signature: two bright terminations L - t apart; when the part is missing, the middle
 # is solder mask (as dark as the mask around) and the pads are matte grey.
 _CHIP = re.compile(r"^(R|C|L|D|RES|CAP|CAPC|IND|FB|LED)_?(0201|0402|0603|0805|1206|1210|1812|2010|2220|2512)(_|$)", re.I)
-CHIP_LIMITS = {"mid_missing": 15, "term_frac": 0.2, "max_dev_deg": 12.0, "light_ratio": 0.62, "body_darker": 12}
+CHIP_LIMITS = {"mid_missing": 15, "term_frac": 0.2, "max_dev_deg": 12.0, "light_ratio": 0.62, "body_darker": 12,
+               # "missing" = the grey test (mid_missing) AND the red test agree on solder mask between the ends.
+               # Red: (middle - darkest) / (brightest - darkest) of the area; the blue / teal mask is nearly black
+               # in red, a black resistor body is not (bench 26 Nov - 14 Dec, 272 chip parts, operator verified:
+               # bare pads 0.005..0.015, resistors >= 0.10, caps >= 0.32) - grey alone gave 31 false "missing"
+               # (mask over copper as bright as a black body).  Red alone fails with the 26 Nov camera colour
+               # (bodies without red, grey clear: body 80 / mask 14) - hence both.
+               "red_missing": 0.05,
+               # below this red range (brightest - darkest) the picture has no red information (early Nov camera
+               # setting: red 0 everywhere): the grey test (mid_missing) decides as before
+               "red_range": 40}
 
 
 def is_chip(package_id):
@@ -363,8 +373,19 @@ def chip_check(image, upp, length, width, expect_rot, leads=False):
     t = 0.2 * length                                    # termination length along the part
     mid = _sample(g, cx, cy, a, upp, 0.0, 0.0, 0.2 * length, 0.3 * width)
     mid_level = sorted(mid)[len(mid) // 2] if mid else 0.0
+    red = _gray(image, "red")
+    roi_r = red.submat(Rect(x0, y0, min(w - x0, 2 * half), min(h - y0, 2 * half)))
+    r_dark, r_top = _percentile_hist(roi_r, 5), _percentile_hist(roi_r, 99.5)
+
+    red_ok = r_top - r_dark >= CHIP_LIMITS["red_range"]
+
+    def red_body(x, y, ang_rad):
+        """(red middle - darkest) / (brightest - darkest): ~0 = solder mask between the ends = bare pads."""
+        sm = sorted(_sample(red, x, y, ang_rad, upp, 0.0, 0.0, 0.12 * length, 0.25 * width, 7))
+        return (sm[len(sm) // 2] - r_dark) / max(1.0, r_top - r_dark) if sm else 0.0
     levels = {"mask": mask, "middle": mid_level, "bright": top,
-              "light_ratio": light_ratio(image, upp, length, width, expect_rot)}
+              "light_ratio": light_ratio(image, upp, length, width, expect_rot), "red_mid": red_body(cx, cy, a),
+              "red_dark": r_dark, "red_bright": r_top}
     if not leads and levels["light_ratio"] >= CHIP_LIMITS["light_ratio"]:
         # light ceramic body (bench 26 Nov, neutral white balance: 0805 / 0603 caps as bright as their tin): the ends
         # do not stand out (an end pairs with exposed solder on a pad) -> the whole part as one bright L x W blob
@@ -381,11 +402,15 @@ def chip_check(image, upp, length, width, expect_rot, leads=False):
     Imgproc.findContours(b, cs, Mat(), Imgproc.RETR_EXTERNAL, Imgproc.CHAIN_APPROX_SIMPLE)
     area0 = t * width / upp / upp
     blobs = []
+    wholes = []                                         # one blob = the whole part (light body merged with its ends)
     for c in cs:
         ar = Imgproc.contourArea(c)
         if CHIP_LIMITS["term_frac"] * area0 <= ar <= 3.0 * area0:
             r = Imgproc.minAreaRect(MatOfPoint2f(c.toArray()))
             blobs.append((r.center.x + x0, r.center.y + y0, ar))
+        elif 2.5 * area0 < ar <= 6.5 * area0 and not leads:
+            r = Imgproc.minAreaRect(MatOfPoint2f(c.toArray()))
+            wholes.append(r)
     want = length - t
     best = None
     for i in range(len(blobs)):
@@ -405,11 +430,33 @@ def chip_check(image, upp, length, width, expect_rot, leads=False):
             score = abs(d - want) / want + off / length + dev / 30.0
             if best is None or score < best[0]:
                 best = (score, mx, my, ang, d)
+    if best is None and wholes:
+        # bench 14 Dec C8 / C9 / C10 (0402, grey body): no pair of ends, one blob of the part's size on the axis
+        for r in wholes:
+            rl, rw = max(r.size.width, r.size.height) * upp, min(r.size.width, r.size.height) * upp
+            ang = -(r.angle if r.size.width >= r.size.height else r.angle + 90.0)
+            dev = abs(((ang - expect_rot) + 90.0) % 180.0 - 90.0)
+            off = math.hypot(r.center.x + x0 - cx, r.center.y + y0 - cy) * upp
+            if not (0.75 * length <= rl <= 1.3 * length and 0.6 * width <= rw <= 1.5 * width) \
+                    or dev > CHIP_LIMITS["max_dev_deg"] or off > 0.5 * length:
+                continue
+            mx, my = r.center.x + x0, r.center.y + y0
+            if not red_ok or red_body(mx, my, math.radians(ang)) < CHIP_LIMITS["red_missing"]:
+                continue                                # no red information: not judged this way
+            err = ((ang - expect_rot) + 90.0) % 180.0 - 90.0
+            hl, hw = rl / 2.0 / upp, rw / 2.0 / upp
+            ar_ = math.radians(ang)
+            box = [(mx + x * math.cos(ar_) - y * math.sin(ar_), my - (x * math.sin(ar_) + y * math.cos(ar_)))
+                   for x, y in ((-hl, -hw), (hl, -hw), (hl, hw), (-hl, hw))]
+            return {"found": True, "missing": False, "dx": (mx - cx) * upp, "dy": -(my - cy) * upp, "angle_err": err,
+                    "size": (rl, rw), "size_err": abs(rl - length) / length, "method": "whole part (light body)",
+                    "box_px": box, "levels": levels}
     if best is None and leads:
         return {"found": False, "missing": False, "levels": levels, "method": "leads",
                 "why": "leads not found (part shifted, tilted or missing?)"}
     if best is None:
-        missing = mid_level - mask < CHIP_LIMITS["mid_missing"]
+        missing = mid_level - mask < CHIP_LIMITS["mid_missing"] and (
+            not red_ok or levels["red_mid"] < CHIP_LIMITS["red_missing"])
         if not missing:
             # no pair of ends: light ceramic body (bench 26 Nov, neutral white balance: 0805 / 0603 caps whose body is
             # as bright as the tin; 2220 grey body, ends barely brighter) -> the whole part as one bright L x W blob
@@ -438,7 +485,9 @@ def chip_check(image, upp, length, width, expect_rot, leads=False):
         between = _sample(g, mx, my, math.radians(ang), upp, 0.0, 0.0, 0.15 * length, 0.25 * width)
         between = sorted(between)[len(between) // 2] if between else 255.0
         levels["between"] = between
-        if between - mask < CHIP_LIMITS["mid_missing"]:
+        levels["red_between"] = red_body(mx, my, math.radians(ang))
+        if between - mask < CHIP_LIMITS["mid_missing"] and (
+                not red_ok or levels["red_between"] < CHIP_LIMITS["red_missing"]):
             return {"found": False, "missing": True, "levels": levels, "method": "terminations",
                     "why": "part missing: bare pads (between them the solder mask)"}
     err = ((ang - expect_rot) + 90.0) % 180.0 - 90.0
