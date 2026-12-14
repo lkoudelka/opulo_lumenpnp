@@ -71,8 +71,8 @@ class NozzleCal(object):
         lin = oppnp.rotation_axes_linear_on_controller(machine)
         if lin:
             self.text.append("\nNOTE: rotation axis %s has 'Switch Linear <-> Rotational' ticked (Machine Setup > Axes).\n"
-                             "The Lumen's Marlin turns A / B as rotational axes: untick it there (README: Nozzle Offset\n"
-                             "Calibration).\n"
+                             "The Lumen's Marlin turns A / B as rotational axes: untick it there (openpnp-lumen\n"
+                             "docs/FEATURES.md: Nozzle Offset Calibration).\n"
                              % " / ".join(lin))
         root.add(JScrollPane(self.text), BorderLayout.CENTER)
         b = JPanel(FlowLayout(FlowLayout.RIGHT))
