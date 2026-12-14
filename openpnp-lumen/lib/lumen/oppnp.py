@@ -29,26 +29,65 @@ def lumen_dir(scripting):
     return d
 
 
+def _settings_lock():
+    """One lock for settings.json in the whole JVM (every script engine loads its own copy of this module)."""
+    from java.lang import System
+    from java.util.concurrent.locks import ReentrantLock
+    props = System.getProperties()
+    props.putIfAbsent("lumen.settings.lock", ReentrantLock())
+    return props.get("lumen.settings.lock")
+
+
 class Settings(object):
-    """Small JSON settings file in ~/.openpnp2/lumen/settings.json."""
+    """Small JSON settings file in ~/.openpnp2/lumen/settings.json, shared by all Lumen tools and hooks.
+
+    set() re-reads the file and changes only its own key: an instance kept for a long time (the engine pool since
+    OpenPnP started, an open tool window) must never write back its old copy over keys others changed meanwhile
+    (bench 2026-12-14: every job start / pause wiped the feeders' "While feeding" options)."""
 
     def __init__(self, scripting):
         self.path = os.path.join(lumen_dir(scripting), "settings.json")
+        self.data = self._read()
+
+    def _read(self):
         try:
-            self.data = json.load(open(self.path))
-        except (IOError, ValueError):
-            self.data = {}
+            f = open(self.path)
+            try:
+                return json.load(f)
+            finally:
+                f.close()
+        except (IOError, OSError, ValueError):
+            return {}
+
+    def reload(self):
+        self.data = self._read()
+        return self.data
 
     def get(self, key, default=None):
         return self.data.get(key, default)
 
     def set(self, key, value):
-        self.data[key] = value
-        tmp = self.path + ".tmp"
-        f = open(tmp, "w")
-        json.dump(self.data, f, indent=2, sort_keys=True)
-        f.close()
-        os.rename(tmp, self.path)
+        def change(data):
+            data[key] = value
+        self.update(change)
+
+    def update(self, change):
+        """Re-read the file, change(data) in place, write - under the JVM-wide lock."""
+        lock = _settings_lock()
+        lock.lock()
+        try:
+            data = self._read()
+            change(data)
+            tmp = self.path + ".tmp"
+            f = open(tmp, "w")
+            try:
+                json.dump(data, f, indent=2, sort_keys=True)
+            finally:
+                f.close()
+            os.rename(tmp, self.path)
+            self.data = data
+        finally:
+            lock.unlock()
 
 
 class FileLog(object):

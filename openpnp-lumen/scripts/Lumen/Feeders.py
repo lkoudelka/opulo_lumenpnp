@@ -455,9 +455,7 @@ class PartCheck(object):
     # -- options ------------------------------------------------------------------------
     def _write(self, change):
         """Re-read settings.json (the feed hook may have changed it during a job), change, write."""
-        self.settings.__init__(scripting)
-        change(self.settings.data)
-        self.settings.set("feeder_options", self.settings.data.get("feeder_options", {}))
+        self.settings.update(change)
 
     def highlighted_rows(self, r):
         """Model rows an edit of row r applies to: all highlighted rows if r is one of them."""
