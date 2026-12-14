@@ -26,7 +26,7 @@ def check(name, cond, detail=""):
 
 
 from lumen import picksafety as ps, picksafetyui as ui, uihelp
-import test_picksafety_lines as tl                      # the synthetic pick log of tests/test_picksafety.py
+import picksafety_lines as tl                           # the synthetic pick log of tests/test_picksafety.py
 
 n1 = machine.getDefaultHead().getNozzles()[0]
 tip = n1.getNozzleTip()

@@ -256,12 +256,6 @@ def hole_lines(circles, upp):
     return [g for _, g in found]
 
 
-def hole_line(circles, upp):
-    """The best single line (see hole_lines), or None."""
-    lines = hole_lines(circles, upp)
-    return lines[0] if lines else None
-
-
 def line_fit(line, size, upp):
     """mm between the image centre (the pick location) and the nearest standard pocket distance F."""
     hx = sorted(q[0] for q in line)[len(line) // 2]
