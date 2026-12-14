@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Assign feeders to a new board / panel (tab 'Assign feeders' of Scripts > Lumen > Feeders; Jython in OpenPnP).
+"""Assign feeders to a new board / panel (tab 'Assign feeders to new board' of Scripts > Lumen > 2 Feeders; Jython in OpenPnP).
 
 Another project names the same component differently ("C0402-0.1uF" vs "C_0402_1005Metric-100n"), so OpenPnP sees a
 new part without a feeder.  For every part of the open job the part name is read (kind, value, size, voltage /
@@ -123,7 +123,7 @@ class ScoreRenderer(DefaultTableCellRenderer):
 
 
 class FeederAssign(object):
-    """The 'Assign feeders' tab: self.panel.  frame: the hosting window (dialogs)."""
+    """The 'Assign feeders to new board' tab: self.panel.  frame: the hosting window (dialogs)."""
 
     def __init__(self, machine_, gui_, scripting_, frame):
         global machine, gui, scripting
@@ -251,7 +251,7 @@ class FeederAssign(object):
         return f.getName() if f is not None else fid
 
     def select_part(self, part_id):
-        """Select the row of part_id (Job Readiness > Go to problem).  False if it is not listed."""
+        """Select the row of part_id (Check job parts and feeders > Go to problem).  False if it is not listed."""
         for i, x in enumerate(self.pmodel.rows):
             if x["id"] == part_id:
                 v = self.ptable.convertRowIndexToView(i)
@@ -398,7 +398,7 @@ class FeederAssign(object):
         warn = []
         jpk, fpk = x["part"].getPackage(), f.getPart().getPackage()
         if jpk is not None and fpk is not None and unicode(jpk.getId()) != unicode(fpk.getId()) and x["desc"]["kind"] not in pm.PASSIVE:
-            warn.append("package %s vs %s: check the orientation (Orientation Setup)" % (jpk.getId(), fpk.getId()))
+            warn.append("package %s vs %s: check the orientation (Set pin 1 orientation)" % (jpk.getId(), fpk.getId()))
         if disabled and not f.isEnabled():
             warn.append("the feeder is disabled (enable it before the job)")
         return warn

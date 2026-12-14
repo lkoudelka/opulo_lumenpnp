@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Check BEFORE the job: can pin 1 of every part of a KiCad .pos be detected, and from what?
-Same code as Scripts > Lumen > Orientation Setup (lib/lumen/orientation.py).
+Same code as Scripts > Lumen > 1 Prepare job > 2 Set pin 1 orientation (lib/lumen/orientation.py).
 
   orientation_check.py BOARD-top.pos [--cad FILE_OR_FOLDER_OR_ZIP ...] [--pcb B.kicad_pcb] [--gerber B-F_Cu.gbr]
                        [--lib FOOTPRINTS_DIR ...] [--all]
@@ -12,7 +12,7 @@ it found.  One input is enough.  Pin 1 comes from, in this order:
      parts, footprint libraries (--lib, KiCad's standard library if installed).
 
 Exit 0 = every part where orientation matters is detected from verified files; 3 = all detected, some only by
-footprint name (confirm those once in Orientation Setup); 1 = some NOT detected or the files disagree (listed
+footprint name (confirm those once in Set pin 1 orientation); 1 = some NOT detected or the files disagree (listed
 with the reason); 2 = no usable input at all."""
 import argparse
 import os
@@ -131,10 +131,10 @@ def main(argv=None):
     print()
     if n_miss:
         print("NOT COMPLETE: pin 1 not detected for %d placement(s) where orientation matters - load what the reason says, "
-              "or set pin 1 by hand (Orientation Setup > Check)" % n_miss)
+              "or set pin 1 by hand (Set pin 1 orientation > Check)" % n_miss)
         return 1
     if n_name:
-        print("OK, %d placement(s) only by footprint name: confirm those once in Orientation Setup > Check" % n_name)
+        print("OK, %d placement(s) only by footprint name: confirm those once in Set pin 1 orientation > Check" % n_name)
         return 3
     print("OK: every part where orientation matters is detected from verified files")
     return 0

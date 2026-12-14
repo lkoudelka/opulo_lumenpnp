@@ -5,7 +5,7 @@ OpenPnP starts with an empty job.  Adding the board again (Add Board) creates a 
 X 0 / Y 0 / Z 0 / 0 deg - the position set and saved before is in the .job.xml (bench 2026-11-25: after every
 restart the GAN board showed all zeros while GAN_power_suply.board.job.xml held 318.66 / 145.14 / Z 4.5).
 - offer(gui): at start-up, empty job and the last job file exists -> ask to reopen it (OpenPnP's own load).
-- unplaced_boards(job): enabled boards still at X 0 / Y 0 (position never set) - for Preflight / Job Readiness.
+- unplaced_boards(job): enabled boards still at X 0 / Y 0 (position never set) - for Machine checklist before job / Check job parts and feeders.
 """
 from __future__ import absolute_import, division, print_function
 

@@ -43,11 +43,11 @@ A red laser line is mounted on the head beside the top camera and tilted by θ �
    3. The difference image isolates the line (ambient light cancels).
    4. Line centroid per column near the centre (sub-pixel).
    5. `Z = Z_ref + (y_px − y_ref) × k`.
-3. **Calibration:** two known heights. Either the vacuum-probed board fiducial (4.31) and the calibration plate (4.55), or better a 1.00 mm feeler-gauge stack on the plate, giving the reference row and k (mm/px). It is saved in `settings.json`, re-checkable in 10 s, and the Board Z Probe can serve as the contact reference.
+3. **Calibration:** two known heights. Either the vacuum-probed board fiducial (4.31) and the calibration plate (4.55), or better a 1.00 mm feeler-gauge stack on the plate, giving the reference row and k (mm/px). It is saved in `settings.json`, re-checkable in 10 s, and the Measure board Z can serve as the contact reference.
 4. **Tools on top:**
    - *Board Z map* without contact (the bench tilt was 0.35–0.40 mm);
    - *Feeder pick Z* for all feeders in one run (tape top + part top → also part present on clear / black tape where the camera says "?");
-   - *Placement Inspection* add-on: placed part height (tombstone, missing).
+   - *Inspect placements* add-on: placed part height (tombstone, missing).
 
 ### Limits / risks
 - **Shiny surfaces** (solder, metal lids) reflect specularly and the line can vanish or double. Mitigation: measure on the part body or tape, use exposure control, or take 2 measurements.

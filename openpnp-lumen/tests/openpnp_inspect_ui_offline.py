@@ -76,9 +76,9 @@ def _exec(code, g):
     exec code in g
 
 
-src = open(os.path.join(ROOT, "scripts", "Lumen", "Placement_Inspection.py")).read().rstrip().split("\n")
+src = open(os.path.join(ROOT, "scripts", "Lumen", "3 After job/Inspect placements.py")).read().rstrip().split("\n")
 g = {"__name__": "__main__", "scripting": Scr(), "machine": machine, "gui": G()}
-_exec(compile("\n".join(src[:-1]) + "\n", "Placement_Inspection.py", "exec"), g)
+_exec(compile("\n".join(src[:-1]) + "\n", "3 After job/Inspect placements.py", "exec"), g)
 g["JFrame"] = Frame
 g["JOptionPane"] = Pane
 oppnp, ins = g["oppnp"], g["ins"]

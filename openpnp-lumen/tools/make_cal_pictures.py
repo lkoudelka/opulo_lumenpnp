@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pictures for Scripts > Lumen > Machine Calibration (manual steps), written to lib/lumen/pictures/.
+"""Pictures for Scripts > Lumen > 4 Machine setup > Calibrate machine (V4.1 guide) (manual steps), written to lib/lumen/pictures/.
 
   python3 tools/make_cal_pictures.py [BENCH_LOG_DIR]
 

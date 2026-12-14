@@ -1,4 +1,4 @@
-# Scripts > Lumen > Orientation Setup   (optional helper, study §2)
+# Scripts > Lumen > 1 Prepare job > 2 Set pin 1 orientation   (optional helper, study §2)
 #
 # For the parts of the open job where orientation matters: where is the pin-1 / polarity
 # mark on the part in the FEEDER (left square, seen from above in machine coordinates, as in
@@ -19,7 +19,7 @@
 # the board) in the photo, then the part is picked up again and recycled into its feeder
 # (Photon: SkipNext; strip / tray: feed count - 1; lumen.testplace).
 # A part whose package has no body size while its bottom vision checks the size would stop before the place
-# ("width too large: nominal 0.000"): the list says NO BODY SIZE and the test opens Preflight's Pick safety on that
+# ("width too large: nominal 0.000"): the list says NO BODY SIZE and the test opens Machine checklist before job's Pick safety on that
 # package first (measure it with the bottom camera, 5 shots, median - or set it by hand).
 from __future__ import absolute_import, division, print_function
 
@@ -597,7 +597,7 @@ class TestDialog(object):
         sq.repaint()
 
     def human_view(self):
-        """(store, view) for the person's photo (Scripts > Lumen > Camera Views), or None when switched off."""
+        """(store, view) for the person's photo (Scripts > Lumen > 4 Machine setup > Camera views), or None when switched off."""
         store = lumen.camviews.Store(oppnp.lumen_dir(scripting))
         v = store.photo_view()
         return (store, v) if v else None
@@ -781,7 +781,7 @@ class OrientationSetup(object):
         self._lib_index = None
         self._lib_cache = {}
         self.model = Model()
-        f = self.frame = JFrame("Orientation setup (optional helper)")
+        f = self.frame = JFrame("Set pin 1 orientation")
         f.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE)
         root = JPanel(BorderLayout(6, 6))
         root.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8))

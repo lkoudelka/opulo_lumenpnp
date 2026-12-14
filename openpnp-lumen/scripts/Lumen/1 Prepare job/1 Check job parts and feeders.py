@@ -1,4 +1,4 @@
-# Scripts > Lumen > Job Readiness   (study §5: view limited to the current job)
+# Scripts > Lumen > 1 Prepare job > 1 Check job parts and feeders   (study §5: view limited to the current job)
 #
 # Only the parts and feeders the open job uses: quantity, remaining, feeder(s), part
 # height, blocking issues.  Optional: show the job's Photon feeders on their LEDs
@@ -93,7 +93,7 @@ class Readiness(object):
     def __init__(self):
         self.model = Model()
         self.log = oppnp.FileLog(scripting, "job-readiness")
-        f = self.frame = JFrame("Job readiness")
+        f = self.frame = JFrame("Check job parts and feeders")
         f.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE)
         root = JPanel(BorderLayout(6, 6))
         root.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8))
@@ -188,7 +188,7 @@ class Readiness(object):
             return
         try:
             if f["kind"] == "assign":
-                text = gotofix.open_assign(scripting, f["target"])
+                text = gotofix.open_assign(scripting, machine, gui, f["target"])
             else:
                 text = gotofix.show(gui, f)
         except (Exception, JavaException) as e:

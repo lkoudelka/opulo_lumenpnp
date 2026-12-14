@@ -1,6 +1,6 @@
 # Orientation detection: what to load, which Gerber, and what is checked
 
-*For the operator of **Scripts > Lumen > Orientation Setup** and the desk check `tools/orientation_check.py`.*
+*For the operator of **Scripts > Lumen > 1 Prepare job > 2 Set pin 1 orientation** and the desk check `tools/orientation_check.py`.*
 
 ## 1. Do I need the board file, the Gerber AND the library?
 

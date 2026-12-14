@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Pick safety from what the machine already measured (Scripts > Lumen > Preflight > Pick safety).
+"""Pick safety from what the machine already measured (Scripts > Lumen > 1 Prepare job > 4 Machine checklist before job > Pick safety).
 
 Bench 2026-11-26: the nozzle came down on the cover foil of a cut strip, nothing was picked, and the part was
 "placed" anyway:

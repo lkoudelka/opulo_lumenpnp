@@ -11,7 +11,7 @@ feed runs the camera re-centring check (lumen.feedwatch), with confirmation if t
 Default thresholds (counts) are ~30 % of the free-air / covered span measured on the bench
 2026-11-06: N045 free air 233-234, covered 223-224 -> 3;  N08 free 247, covered 224 -> 7.
 
-Options per feeder (lumen.feederopts, settings.json key "feeder_options"): on/off, threshold (counts,
+Options while feeding (lumen.feederopts, settings.json key "feeder_options"): on/off, threshold (counts,
 any tip; blank = the tip's threshold below), action and "fallback_feed_next" can differ per feeder;
 a feeder without an own value takes the default from key "pickvac":
     {"enabled": false, "threshold": {"N045": 3, "N08": 7, "*": 3}, "window": 10, "min_samples": 3,

@@ -58,7 +58,7 @@ check("clear winner -> proposed", tp.propose_turn({0.0: 0.92, 90.0: 0.31, 180.0:
 check("turned part -> its turn", tp.propose_turn({0.0: 0.50, 90.0: 0.31, 180.0: 0.88, -90.0: 0.30})[0] == 180.0)
 check("no clear winner (symmetric body) -> none", tp.propose_turn({0.0: 0.90, 180.0: 0.86, 90.0: 0.2, -90.0: 0.2})[0] is None)
 check("weak everywhere -> none", tp.propose_turn({0.0: 0.30, 180.0: 0.10})[0] is None)
-check("no golden sample -> none, says how to make one", tp.propose_turn(None)[0] is None and "Placement Inspection"
+check("no golden sample -> none, says how to make one", tp.propose_turn(None)[0] is None and "Inspect placements"
       in tp.propose_turn(None)[1])
 
 print("pick back from the board")

@@ -1,4 +1,4 @@
-# Scripts > Lumen > Pick Offset Learning   (study §3 layer A, §2 orientation hints; lumen profile)
+# Scripts > Lumen > 3 After job > Learn pick offsets (lumen profile)   (study §3 layer A, §2 orientation hints; lumen profile)
 #
 # Per feeder: systematic pick error learned from the bottom-vision offsets recorded by the
 # lumen-profile hooks (pnp-profile use lumen).  Nothing is changed automatically: select a
@@ -67,7 +67,7 @@ class Learning(object):
         self.settings = oppnp.Settings(scripting)
         self.log = oppnp.FileLog(scripting, "pick-offset-learning")
         self.model = Model()
-        f = self.frame = JFrame("Pick offset learning")
+        f = self.frame = JFrame("Learn pick offsets (lumen profile)")
         f.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE)
         root = JPanel(BorderLayout(6, 6))
         root.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8))

@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """Photon feeder addresses when the machine is enabled: OpenPnP's own bus search (Feeders > Photon global config >
 Search, PhotonFeeder.findAllFeeders) runs once per enable, so every feeder has its slot address before the first
-feed, the Lumen Feeders window and Preflight.
+feed, the Lumen Feeders window and Machine checklist before job.
 
 What OpenPnP's search does (and therefore this too): every slot address up to the configured maximum is asked for
 its feeder id (~0.06 s per answering slot, 48 feeders ~3 s, no motion); a known feeder gets its slot address, a
 feeder that does not answer loses it, an unknown feeder id is added as a new Photon feeder (OpenPnP's behaviour).
 Lumen only compares before / after and logs what changed.
 
-Switch: settings.json "feeder_search_on_enable" (default on; Scripts > Lumen > Feeders has the tick box).
+Switch: settings.json "feeder_search_on_enable" (default on; Scripts > Lumen > 2 Feeders has the tick box).
 Installed by events/Startup.py.  Pure part (CPython 3 / Jython): changes().
 """
 from __future__ import absolute_import, division, print_function

@@ -148,22 +148,14 @@ gotofix.show(g, gotofix.fix("part", "height", cfg.getPart("C")))
 check("part fix: Parts tab, part selected", g.log == [("tab", "Parts"), ("Parts", "selectPartInTable", cfg.getPart("C"))], g.log)
 
 
-class Scr(object):
-    def __init__(self):
-        self.ran = []
-
-    def getScriptsDirectory(self):
-        return File(os.path.join(sandbox, "scripts"))
-
-    def execute(self, f, g):
-        self.ran.append((str(f.getPath()), dict(g)))
-
-
-s = Scr()
-gotofix.open_assign(s, "C")
-check("assign fix: Scripts/Lumen/Feeders.py run with lumen_focus = Assign tab + part",
-      len(s.ran) == 1 and s.ran[0][0].endswith(os.path.join("Lumen", "Feeders.py"))
-      and s.ran[0][1]["lumen_focus"] == {"tab": "assign", "part": "C"}, s.ran)
+import lumen.feederswin
+shown = []
+_show = lumen.feederswin.show
+lumen.feederswin.show = lambda *a: shown.append(a)            # the window itself: openpnp_feeder_assist_offline.py
+gotofix.open_assign("SCR", "MACHINE", "GUI", "C")
+lumen.feederswin.show = _show
+check("assign fix: the Feeders window (lumen.feederswin.show) on the Assign tab with the part",
+      shown == [("SCR", "MACHINE", "GUI", "assign", "C")], shown)
 
 # OpenPnP's real panels: the private search field is cleared before selecting (a leftover search would hide the row)
 from javax.swing import JPanel

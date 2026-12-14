@@ -1,4 +1,4 @@
-# Scripts > Lumen > Machine Calibration   (Opulo LumenPnP V4.1 calibration guide, automated)
+# Scripts > Lumen > 4 Machine setup > Calibrate machine (V4.1 guide)   (Opulo LumenPnP V4.1 calibration guide, automated)
 #
 # The fundamental and optional steps of https://docs.opulo.io/openpnp/v4-1/ (Issues & Solutions) in
 # the guide's order, each done by OpenPnP's own Issues & Solutions routine; this window moves the
@@ -105,7 +105,7 @@ class MachineCal(object):
         self.answer = None
         self.answered = threading.Event()
         self.cal = None
-        f = self.frame = JFrame("Machine Calibration - Opulo LumenPnP V4.1 guide, automated")
+        f = self.frame = JFrame("Calibrate machine - Opulo LumenPnP V4.1 guide, automated")
         f.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE)
 
         root = JPanel(BorderLayout(6, 6))
@@ -378,8 +378,8 @@ class MachineCal(object):
                         break
                 else:
                     if "verify" in keys:
-                        self.say("Calibration complete. Next: File > New Job, then import the board (Feeders: Assign feeders, "
-                                 "Job Readiness).")
+                        self.say("Calibration complete. Next: File > New Job, then import the board (Feeders: Assign feeders to new board, "
+                                 "Check job parts and feeders).")
             finally:
                 try:
                     oppnp.run_machine_task(machine, lambda: machine.getDefaultHead().moveToSafeZ())

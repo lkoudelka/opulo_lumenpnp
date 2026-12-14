@@ -1,4 +1,4 @@
-# Scripts > Lumen > Placement Inspection   (top camera, already assembled parts)
+# Scripts > Lumen > 3 After job > Inspect placements   (top camera, already assembled parts)
 #
 # Tick placements of the open job and press Inspect: the top camera visits each placement (camera
 # only, at safe Z; view plane = board Z + part height) and checks the part:
@@ -117,7 +117,7 @@ class Inspection(object):
                                       "board": bl.getPlacementsHolder().getName(), "ref": str(pl.getId()),
                                       "part": str(part.getId()) if part else "-", "package": str(pkg.getId()) if pkg else "-"})
         self.job_name = os.path.splitext(os.path.basename(str(job.getFile())))[0] if job is not None and job.getFile() else "job"
-        f = self.frame = JFrame("Placement inspection (top camera)")
+        f = self.frame = JFrame("Inspect placements (top camera)")
         f.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE)
         root = JPanel(BorderLayout(6, 6))
         root.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8))

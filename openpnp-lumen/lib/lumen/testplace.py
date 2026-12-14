@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Test placement for orientation doubts (Orientation Setup > "Test placement on the PCB...").
+"""Test placement for orientation doubts (Set pin 1 orientation > "Test placement on the PCB...").
 
 One part of a placement the user is not sure about is fed, picked, aligned and placed on its real
 pads exactly like the job would do it - on a board WITHOUT solder paste - and photographed with the
@@ -113,7 +113,7 @@ def propose_turn(scores, margin=None, minimum=None):
     margin = LIMITS["golden_margin"] if margin is None else margin
     minimum = LIMITS["golden_min"] if minimum is None else minimum
     if not scores:
-        return None, "no golden sample for this package (make one in Placement Inspection)"
+        return None, "no golden sample for this package (make one in Inspect placements)"
     ranked = sorted(scores.items(), key=lambda kv: -kv[1])
     best, s = ranked[0]
     second = ranked[1][1] if len(ranked) > 1 else -1.0
@@ -277,7 +277,7 @@ def _percentiles(mat, p_lo, p_hi):
     return out[0], out[1]
 
 
-VIEWS = ("your view (Camera Views)", "machine view (as taken)", "more contrast", "marking (colour)")
+VIEWS = ("your view (Camera views)", "machine view (as taken)", "more contrast", "marking (colour)")
 
 
 def view_image(res, view):
@@ -615,7 +615,7 @@ def photo(machine, bl, pl, st, golden_root=None, save_dir=None, human_view=None,
 
 
 def _analysis_photo(cam, human_view, log):
-    """The analysis photo in the machine view, also when the camera was left in another view (Camera Views >
+    """The analysis photo in the machine view, also when the camera was left in another view (Camera views >
     Apply view): body search, golden samples and the pick-back correction are made for the machine view."""
     if human_view:
         from lumen import camviews
@@ -637,7 +637,7 @@ def _human_photo(cam, res, human_view, log):
     store, name = human_view
     try:
         if name not in camviews.ensure_views(store, cam, log):
-            res["human_why"] = "camera %s has no '%s' (Scripts > Lumen > Camera Views)" % (cam.getName(), name)
+            res["human_why"] = "camera %s has no '%s' (Scripts > Lumen > 4 Machine setup > Camera views)" % (cam.getName(), name)
             return
         res["human"], _ = camviews.with_view(store, cam, name, lambda: capture_average(cam), log)
         res["human_why"] = "camera switched to '%s' for this photo, then back" % name

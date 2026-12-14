@@ -91,9 +91,17 @@ def _exec(code, g):
 
 
 def load_script(name):
-    src = open(os.path.join(ROOT, "scripts", "Lumen", name)).read().rstrip().split("\n")
-    g = {"__name__": "__main__", "scripting": FakeScripting(), "machine": machine, "gui": FakeGui()}
-    _exec(compile("\n".join(src[:-1]) + "\n", name, "exec"), g)
+    """(globals, class name) of a menu script's window; "Feeders" = the Feeders window module (lib/lumen/feederswin.py)."""
+    if name == "Feeders":
+        import lumen.feederswin as fw
+        reload(fw)
+        g = fw.__dict__
+        g.update({"scripting": FakeScripting(), "machine": machine, "gui": FakeGui()})
+        src = ["PartCheck()"]
+    else:
+        src = open(os.path.join(ROOT, "scripts", "Lumen", name)).read().rstrip().split("\n")
+        g = {"__name__": "__main__", "scripting": FakeScripting(), "machine": machine, "gui": FakeGui()}
+        _exec(compile("\n".join(src[:-1]) + "\n", name, "exec"), g)
     g["JFrame"] = FakeFrame
     g["JOptionPane"] = FakeOptionPane
     g["oppnp"].JOptionPane = FakeOptionPane
@@ -241,7 +249,7 @@ def run_preflight(addr, uuid):
     class G(object):
         def getJobTab(self):
             return Tab()
-    g, cls = load_script("Preflight.py")
+    g, cls = load_script("1 Prepare job/4 Machine checklist before job.py")
     g["gui"] = G()
     p = g[cls]()
     say("Preflight: Run checks (homes the machine)")
@@ -281,7 +289,7 @@ t0 = time.time()
 machine.setEnabled(True)
 check("machine enabled (driver connected)", machine.isEnabled(), "%.1f s" % (time.time() - t0))
 try:
-    g, cls = load_script("Feeder_Firmware_Update.py")
+    g, cls = load_script("2 Feeders/Update feeder firmware.py")
     d = g[cls]()
     if mode in ("preflight", "verify", "exec"):
         d.last_addr.setValue(1)

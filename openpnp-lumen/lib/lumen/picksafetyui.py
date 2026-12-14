@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Preflight > Pick safety: learned body sizes + size check, vacuum part-on / part-off limits (lumen.picksafety).
+"""Machine checklist before job > Pick safety: learned body sizes + size check, vacuum part-on / part-off limits (lumen.picksafety).
 Everything is a proposal in a table; only the ticked rows change, after a confirmation that lists them.
 A package with no body size and no good picks yet: Measure body size... (bottom camera, 5 shots, median) or Set size by
-hand... (lumen.sizemeasureui).  Orientation Setup opens this window on such a package (focus_package)."""
+hand... (lumen.sizemeasureui).  Set pin 1 orientation opens this window on such a package (focus_package)."""
 from __future__ import absolute_import, division, print_function
 
 import os

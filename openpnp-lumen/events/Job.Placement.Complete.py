@@ -1,6 +1,6 @@
 # OpenPnP event hook (installed only with: openpnp-lumen/install.sh --journal)
 # Appends one line per completed placement to ~/.openpnp2/lumen/placement-journal.jsonl
-# for Scripts > Lumen > Last Placements.  Never raises: a journal problem must not
+# for Scripts > Lumen > 3 After job > Last placements.  Never raises: a journal problem must not
 # disturb the job.  Variables from OpenPnP: part, nozzle, placement, boardLocation,
 # placementLocation, jobProcessor.
 try:
