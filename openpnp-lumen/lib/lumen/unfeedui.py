@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Feeders > Unfeed / restore (lumen.unfeed): every Photon feeder on the bus, driven back slowly so the open parts
+"""Feeders > Unfeed and restore tapes (lumen.unfeed): every Photon feeder on the bus, driven back slowly so the open parts
 go under the cover, and forward again by the same distance.  The tab: self.panel (Jython / Swing)."""
 from __future__ import absolute_import, division, print_function
 

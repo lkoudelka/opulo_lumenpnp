@@ -116,20 +116,18 @@ PC = []
 
 
 def open_tool(focus=None):
-    """Scripts > Lumen > Feeders (Part Check + Assistant merged); returns its 'Assign feeders' tab and the window.
-    focus: the lumen_focus global of lumen.gotofix.open_assign (Job Readiness > Go to problem)."""
-    src = open(os.path.join(ROOT, "scripts", "Lumen", "Feeders.py")).read().rstrip().split("\n")
-    g = {"__name__": "__main__", "scripting": Scr(), "machine": machine, "gui": G()}
-    if focus is not None:
-        g["lumen_focus"] = focus
-    code = compile("\n".join(src[:-1]) + "\n", "Feeders.py", "exec")
-    exec(code, g)
+    """The Feeders window (lib/lumen/feederswin.py); returns its 'Assign feeders to new board' tab and the window.
+    focus: {"tab", "part"} as lumen.gotofix.open_assign passes them (Check job parts and feeders > Go to problem)."""
+    import lumen.feederswin as fw
+    reload(fw)
+    g = fw.__dict__
+    g.update({"scripting": Scr(), "machine": machine, "gui": G()})
     g["JFrame"] = Frame
     g["JOptionPane"] = Pane
     g["oppnp"].JOptionPane = Pane
     g["feederassign"].JOptionPane = Pane
     Frame.instances = []
-    pc = g["PartCheck"]()
+    pc = g["PartCheck"](*((focus["tab"], focus.get("part")) if focus else ()))
     PC[:] = [pc, g]
     return pc.assign, Frame.instances[0].content
 

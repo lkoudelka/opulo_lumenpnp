@@ -26,7 +26,7 @@ import time
 LIMITS = {"offset_mm": 0.15, "offset_frac": 0.3, "offset_along": 0.15, "angle_deg": 8.0, "angle_square_deg": 15.0,
           "score_ok": 0.70, "score_fail": 0.45, "search_mm": 0.6, "size_tol": 0.45}
 DEFAULT_LIMITS = dict(LIMITS)
-# what the operator sets (Placement Inspection > Limits...): key -> (label, unit, min, max, step); fractions shown in %
+# what the operator sets (Inspect placements > Limits...): key -> (label, unit, min, max, step); fractions shown in %
 USER_LIMITS = (("offset_along", "Offset along the part (towards one pad)", "% of length", 0.05, 0.6, 0.01),
                ("offset_frac", "Offset across the part", "% of width", 0.05, 0.8, 0.01),
                ("offset_mm", "Offset limit never below", "mm", 0.05, 1.0, 0.01),

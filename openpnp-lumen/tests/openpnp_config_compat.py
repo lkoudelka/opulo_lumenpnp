@@ -34,8 +34,16 @@ check("feeders / parts loaded", len(m.getFeeders()) == int(sys.argv[2]) and len(
       "%d feeders, %d parts" % (len(m.getFeeders()), len(Configuration.get().getParts())))
 
 sc = Scripting(File(os.path.join(sandbox, "scripts")))
-menu = sorted(os.listdir(os.path.join(sandbox, "scripts", "Lumen")))
-check("menu scripts present", menu == ["Board_Z_Probe.py", "Camera_Views.py", "Feeder_Firmware_Update.py", "Feeders.py", "Job_Readiness.py", "Last_Placements.py", "Machine_Calibration.py", "Nozzle_Offset_Calibration.py", "Orientation_Setup.py", "Pick_Offset_Learning.py", "Placement_Inspection.py", "Preflight.py"], menu)
+lumen_menu = os.path.join(sandbox, "scripts", "Lumen")
+menu = sorted(os.path.relpath(os.path.join(d, n), lumen_menu) for d, _, ns in os.walk(lumen_menu) for n in ns if n.endswith(".py"))
+check("menu scripts present (4 groups)", menu == [
+    "1 Prepare job/1 Check job parts and feeders.py", "1 Prepare job/2 Set pin 1 orientation.py",
+    "1 Prepare job/3 Measure board Z.py", "1 Prepare job/4 Machine checklist before job.py",
+    "2 Feeders/Assign feeders to new board.py", "2 Feeders/Check pick locations.py", "2 Feeders/Options while feeding.py",
+    "2 Feeders/Unfeed and restore tapes.py", "2 Feeders/Update feeder firmware.py",
+    "3 After job/Inspect placements.py", "3 After job/Last placements.py", "3 After job/Learn pick offsets (lumen profile).py",
+    "4 Machine setup/Calibrate machine (V4.1 guide).py", "4 Machine setup/Calibrate nozzle offsets.py",
+    "4 Machine setup/Camera views.py"], menu)
 part = Part("R1")
 b = Board(); pl = Placement("C7"); pl.setPart(part); b.addPlacement(pl)
 bl = BoardLocation(b)

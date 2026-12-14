@@ -1,4 +1,4 @@
-# Scripts > Lumen > Camera Views
+# Scripts > Lumen > 4 Machine setup > Camera views
 #
 # Named camera settings per camera (lib/lumen/camviews.py, ~/.openpnp2/lumen/camera-views.json):
 # - "machine view": the camera as configured for machine vision (saved from the camera the first time);

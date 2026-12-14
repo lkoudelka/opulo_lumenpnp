@@ -49,7 +49,7 @@ def explain(job, machine, exception):
                          "packages' Nozzle Tips of the next placements against the tips loaded now.")
     if "soft limit" in tr and not lines:
         lines.append("A move went outside the machine (soft limit). Check the next placement's board position "
-                     "(Job tab) and its feeder's pick location (Job Readiness: Camera to feeder / next placement).")
+                     "(Job tab) and its feeder's pick location (Check job parts and feeders: Camera to feeder / next placement).")
     return lines
 
 

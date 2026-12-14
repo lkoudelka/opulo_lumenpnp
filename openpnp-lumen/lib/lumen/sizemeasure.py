@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Measure a package's body size with the bottom camera (Job Readiness: a package without body size).
+"""Measure a package's body size with the bottom camera (Check job parts and feeders: a package without body size).
 
 A package without body size fails OpenPnP's bottom-vision size check on every part ("Part ... width too large:
 nominal 0.000, limit 0.000, measured 2.447") as soon as its vision settings check the body size.  Here one part is

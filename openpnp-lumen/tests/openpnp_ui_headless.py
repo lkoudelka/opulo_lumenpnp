@@ -172,7 +172,7 @@ def wait_idle(obj, t=300):
 
 
 print("Feeder Firmware Update dialog")
-g, cls = load_script("Feeder_Firmware_Update.py")
+g, cls = load_script("2 Feeders/Update feeder firmware.py")
 d = g[cls]()
 check("dialog constructed", d.frame.visible and d.model.getColumnCount() == 7)
 d.set_image(os.path.join(work, "new.bin"))
@@ -213,7 +213,7 @@ d.close()
 check("close disposes", d.frame.disposed)
 
 print("Job Readiness dialog")
-g, cls = load_script("Job_Readiness.py")
+g, cls = load_script("1 Prepare job/1 Check job parts and feeders.py")
 r = g[cls]()
 ids = [x["part_id"] for x in r.model.rows]
 check("only job parts listed", sorted(ids) == ["C0402", "R0402"], ids)
@@ -261,7 +261,7 @@ from lumen import journal
 journal.record(FakeScripting(), str(job.getFile().getAbsolutePath()), parts["R0402"], None,
                board.getPlacements().get("P2"), bl, None)
 job.storePlacedStatus(bl, "P2", True)
-g, cls = load_script("Last_Placements.py")
+g, cls = load_script("3 After job/Last placements.py")
 lp = g[cls]()
 check("journal row shown", len(lp.model.rows) == 1 and lp.model.getValueAt(0, 5) == "yes")
 FakeOptionPane.answer = 0
@@ -269,7 +269,7 @@ lp.unplace(lp.model.rows[:1])
 check("mark LAST not placed", not job.retrievePlacedStatus(bl, "P2") and lp.model.getValueAt(0, 5) == "no")
 
 print("Preflight")
-g, cls = load_script("Preflight.py")
+g, cls = load_script("1 Prepare job/4 Machine checklist before job.py")
 pf = g[cls]()
 pf.run()
 end = time.time() + 120
@@ -317,7 +317,7 @@ for i in range(10):
                           "part": "R0402", "dx": 0.30, "dy": -0.10, "drot": 0.5, "units": "Millimeters",
                           "pick": [40, 300, 10, 0], "nozzle_rot": 0.0}) + "\n")
 fh.close()
-g, cls = load_script("Pick_Offset_Learning.py")
+g, cls = load_script("3 After job/Learn pick offsets (lumen profile).py")
 pl = g[cls]()
 row = [i for i, x in enumerate(pl.model.rows) if x["feeder_id"] == str(f2.getId())]
 check("feeder row with suggestion", row and pl.model.rows[row[0]]["suggest"] is not None, pl.model.rows[row[0]]["status"] if row else "-")

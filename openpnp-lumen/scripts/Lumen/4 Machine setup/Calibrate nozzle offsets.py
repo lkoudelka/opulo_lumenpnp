@@ -1,4 +1,4 @@
-# Scripts > Lumen > Nozzle Offset Calibration (OpenPnP, with the calibration target)
+# Scripts > Lumen > 4 Machine setup > Calibrate nozzle offsets (OpenPnP, with the calibration target)
 #
 # 1. the top camera finds the calibration target (round disc, head setting "test object diameter")
 #    at its park spot;  2. it is carried onto the visual home (calibration primary fiducial) with
@@ -46,7 +46,7 @@ class NozzleCal(object):
         self.busy = False
         self.result = None
         park = self.settings.get("target_park", list(DEFAULT_PARK))
-        f = self.frame = JFrame("Nozzle offset calibration (OpenPnP) with the target")
+        f = self.frame = JFrame("Calibrate nozzle offsets (OpenPnP's calibration with the target)")
         f.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE)
         root = JPanel(BorderLayout(6, 6))
         root.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8))
@@ -72,7 +72,7 @@ class NozzleCal(object):
         if lin:
             self.text.append("\nNOTE: rotation axis %s has 'Switch Linear <-> Rotational' ticked (Machine Setup > Axes).\n"
                              "The Lumen's Marlin turns A / B as rotational axes: untick it there (openpnp-lumen\n"
-                             "docs/FEATURES.md: Nozzle Offset Calibration).\n"
+                             "docs/FEATURES.md: Calibrate nozzle offsets).\n"
                              % " / ".join(lin))
         root.add(JScrollPane(self.text), BorderLayout.CENTER)
         b = JPanel(FlowLayout(FlowLayout.RIGHT))

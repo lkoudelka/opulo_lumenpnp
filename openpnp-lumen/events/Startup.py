@@ -3,7 +3,7 @@
 # 3. Empty job at start -> offer to reopen the last job (board positions live in the job file).
 # 4. Each machine enable -> OpenPnP's Photon bus search (feeder slot addresses; lib/lumen/feedersearch.py).
 # 5. A camera left in another view than its machine view (OpenPnP closed meanwhile) gets the machine view back
-#    (lib/lumen/camviews.py, Scripts > Lumen > Camera Views).
+#    (lib/lumen/camviews.py, Scripts > Lumen > 4 Machine setup > Camera views).
 # Puts lib/lumen/homeguard.py in front of OpenPnP's Home (button, Machine > Home, hotkey): homed -> nozzles to
 # safe Z (and the visual home checked free of the calibration target) before G28; not homed -> the person confirms
 # nozzles up / target parked first.  machine.xml is not changed; remove the link to go back to plain Home.

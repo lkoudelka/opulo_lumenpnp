@@ -20,7 +20,7 @@ HELP["part_check"] = {
 <p>Checks Photon feeders with the <b>top camera</b>. The pocket centre comes from the tape's
 <b>sprocket holes</b> (EIA tape geometry), so it works on paper, clear and black tape and for any part.
 Whether a part sits in the pick pocket is detected on <b>white paper tape</b> only ("?" otherwise).</p>
-<p><b>Check the pick location</b> (tab <i>Job feeders</i>)</p>
+<p><b>Check the pick location</b> (tab <i>Check pick locations</i>)</p>
 <ol>
 <li><b>Check now:</b> tick feeders, <i>Check selected</i>. Result per feeder: part at pick, how far the pick
 location is from the pocket centre. A part already at pick sets OpenPnP's <i>Skip next feed</i>.</li>
@@ -30,7 +30,7 @@ read back, logged).</li>
 check photo (or takes one at the pick location), you click the pocket / part centre, <i>Apply this offset</i> moves
 the pick location there after a confirmation (any distance).</li>
 </ol>
-<p><b>Tab Options per feeder</b> - what happens <b>during the job</b>, set <b>per feeder</b> (feeders behave differently
+<p><b>Tab Options while feeding</b> - what happens <b>during the job</b>, set <b>per feeder</b> (feeders behave differently
 with different parts / tapes):</p>
 <ol>
 <li><b>Defaults</b> (top): used by every feeder that has no own value. <i>Save defaults</i> stores them.</li>
@@ -56,7 +56,7 @@ the feeder's row. Stored in ~/.openpnp2/lumen/settings.json (defaults: feedwatch
       "Return to feeder moves the nozzle back to the feeder and places the part. Editing options moves nothing.",
     "tabs": {
         "Check": "Check feeders now with the camera; apply the pick offset.",
-        "Options per feeder": "What happens during the job, per feeder: centring while feeding, pick vacuum check, edge "
+        "Options while feeding": "What happens during the job, per feeder: centring while feeding, pick vacuum check, edge "
                               "pick action. Defaults on top, own values per feeder in the table.",
     },
     "tips": {
@@ -148,7 +148,7 @@ the feeder's row. Stored in ~/.openpnp2/lumen/settings.json (defaults: feedwatch
 
 # ---------------------------------------------------------------------------------------
 HELP["board_z"] = {
-    "title": "Board Z Probe - board surface height on the fiducials",
+    "title": "Measure board Z - board surface height on the fiducials",
     "html": """
 <p>Measures the board surface Z on the <b>board fiducials</b> of the open job by gentle <b>vacuum contact</b>:
 the nozzle goes down in 0.05 mm steps at 5 % speed with the vacuum on and stops at the first drop of the
@@ -175,7 +175,7 @@ location Z to the mean - then save the job.</p>
 
 # ---------------------------------------------------------------------------------------
 HELP["nozzle_cal"] = {
-    "title": "Nozzle Offset Calibration - OpenPnP's calibration with the target disc",
+    "title": "Calibrate nozzle offsets - OpenPnP's calibration with the target disc",
     "html": """
 <ol>
 <li>The top camera finds the calibration target (disc, head setting <i>test object diameter</i>) at its park spot.</li>
@@ -207,7 +207,7 @@ still has <i>Switch Linear &lt;-&gt; Rotational</i> ticked: untick it (Machine S
 
 # ---------------------------------------------------------------------------------------
 HELP["inspection"] = {
-    "title": "Placement Inspection - check placed parts with the top camera",
+    "title": "Inspect placements - check placed parts with the top camera",
     "html": """
 <p>For the ticked placements the top camera looks at each part (camera only):</p>
 <ul>
@@ -282,13 +282,13 @@ the selected ones.</p>
 
 # ---------------------------------------------------------------------------------------
 HELP["firmware_update"] = {
-    "title": "Feeder Firmware Update - Photon firmware over the RS-485 bus",
+    "title": "Update feeder firmware - Photon firmware over the RS-485 bus",
     "html": """
 <ol><li><i>Choose...</i> the firmware binary (application .bin with bus-update entry, max 31,744 B; not *-factory.bin).</li>
 <li><i>Scan bus</i>: lists every answering feeder with its firmware.</li>
 <li>Tick feeders (only ones with the bus loader can be ticked), <i>Update selected feeders</i>.</li></ol>
 <p>Feeders with old firmware need the one-time dongle flash of the *-factory.bin first: before taking them out, use
-<i>Feeders &gt; Unfeed / restore</i> (the open parts go under the cover; Restore afterwards). An interrupted feeder
+<i>Feeders &gt; Unfeed and restore tapes</i> (the open parts go under the cover; Restore afterwards). An interrupted feeder
 (magenta LED) is listed as "in bus loader" and can be finished. Logs: ~/.openpnp2/lumen/logs/feeder-update-*.</p>
 """ + MOVES % "none (bus messages only). No job may be running.",
     "tips": {
@@ -312,7 +312,7 @@ HELP["firmware_update"] = {
 
 # ---------------------------------------------------------------------------------------
 HELP["job_readiness"] = {
-    "title": "Job Readiness - only what the open job needs",
+    "title": "Check job parts and feeders - only what the open job needs",
     "html": """
 <p>Parts of the open job with quantity, remaining, part height and feeders, and precisely why a feeder
 cannot be used (no slot, no location, disabled, ...). Read-only towards the job; the configuration changes only by <i>Refill / set count</i> and a confirmed <i>Measure body size</i>.</p>
@@ -338,7 +338,7 @@ pipeline parameters), which vision settings were used and where to change them (
 <p><i>Show on feeder LEDs</i>: green = needed and ready, red = needed but has an issue, off = not used by the job.</p>
 <p><b>Go to problem</b> opens where the selected line's problem is fixed, with the row already selected:
 a feeder OpenPnP will not use -&gt; <i>Feeders</i> tab, that feeder (its settings below the table); no feeder has the
-part -&gt; <i>Scripts &gt; Lumen &gt; Feeders</i>, tab <i>Assign feeders</i>, the part selected; nozzle tips or body
+part -&gt; <i>Scripts &gt; Lumen &gt; 2 Feeders</i>, tab <i>Assign feeders to new board</i>, the part selected; nozzle tips or body
 size -&gt; <i>Packages</i> tab, the package; part height -&gt; <i>Parts</i> tab, the part. <b>Next problem &gt;&gt;</b>
 walks through all problems of the job one by one. Coming back to this window re-reads the job, so fixed lines turn
 green.</p>
@@ -372,7 +372,7 @@ board, not yet placed ones first; each press goes to the next one. The status li
 
 # ---------------------------------------------------------------------------------------
 HELP["last_placements"] = {
-    "title": "Last Placements - newest placements first, mark not placed",
+    "title": "Last placements - newest placements first, mark not placed",
     "html": """
 <p>Newest placements of the open job first (placement journal, installed with --journal). <i>Mark ... NOT
 placed</i> clears OpenPnP's Placed flag so the next run places the part again (same as unticking Placed in the
@@ -393,7 +393,7 @@ job table). Without the journal the placed placements are listed without order.<
 
 # ---------------------------------------------------------------------------------------
 HELP["camera_views"] = {
-    "title": "Camera Views - machine view, human view, more; switched and put back",
+    "title": "Camera views - machine view, human view, more; switched and put back",
     "html": """
 <p>The cameras are set up for <b>machine vision</b> (top camera: white balance 6500 K manual, gamma 130, saturation 40,
 no sharpening): good for fiducials and tape holes, poor for reading the marking on a chip. A <b>view</b> is a saved set
@@ -446,11 +446,11 @@ Stored in <code>lumen/camera-views.json</code>.</p>
 HELP["feeder_assist"] = {
     "title": "Feeder Assistant - the job's feeders with the camera; feeders for a new board / panel",
     "html": """
-<p><b>Tab Job feeders (camera)</b>: every feeder the open job uses, one line each, in slot order (front rail, then
+<p><b>Tab Check pick locations (camera)</b>: every feeder the open job uses, one line each, in slot order (front rail, then
 rear), with its part, references, how many are left and whether it is ready. <b>Next &gt;&gt;</b> moves the top camera
 to the next feeder's pick location (<i>&lt;&lt; Previous</i> back; double-click a line goes to that one).
 <i>Identify</i> blinks the selected feeder's LED. Parts that no feeder holds are listed last.</p>
-<p><b>Tab Assign feeders</b> (new board / panel): another project often names the same component differently (<i>C0402-0.1uF</i> vs <i>C_0402_1005Metric-100n</i>),
+<p><b>Tab Assign feeders to new board</b> (new board / panel): another project often names the same component differently (<i>C0402-0.1uF</i> vs <i>C_0402_1005Metric-100n</i>),
 so OpenPnP sees a new part without a feeder. The assistant reads every part name of the open job - <b>kind</b>
 (C, R, L, ferrite, LED, ...), <b>value</b> (100n = 100nF = 0.1uF, 4k7 = 4.7k, 0R1 = 0.1 ohm), <b>size</b> (0402, also from
 1005Metric), voltage / dielectric / tolerance, LED colour, part number - and compares it with the parts of the
@@ -470,8 +470,8 @@ its height, package, vision and nozzle tips stay as set up; the board / panel fi
 part</i>: the feeder's part is replaced in the machine configuration (the job's part then needs height etc.).</p>
 <p>Your choices are remembered (~/.openpnp2/lumen/partmatch.json): the same part name in a later project is proposed
 first ("confirmed by you before"). For parts where orientation matters and the package names differ, check the
-rotation in Orientation Setup.</p>
-""" + MOVES % ("top camera only, at safe Z (Job feeders: Next / Previous / Camera to feeder / double-click; Look at "
+rotation in Set pin 1 orientation.</p>
+""" + MOVES % ("top camera only, at safe Z (Check pick locations: Next / Previous / Camera to feeder / double-click; Look at "
                 "this feeder). Identify blinks the feeder's LED only."),
     "tips": {
         "<< Previous": "Top camera to the previous feeder of the job (wraps round).",
@@ -512,9 +512,11 @@ rotation in Orientation Setup.</p>
 }
 # Feeders = Feeder Part Check + Feeder Assistant in one window (2026-11-26: "shall be merged")
 HELP["feeders"] = {
-    "title": "Feeders - the job's feeders with the camera, pick location check, options while feeding, assign feeders",
+    "title": "Feeders - check pick locations, options while feeding, assign feeders to new board, unfeed and restore tapes",
     "html": """
-<p><b>Job feeders</b>: the feeders of the open job (untick <i>only feeders of the open job</i> for every Photon feeder),
+<p>One window with four tabs; each tab has its own entry in <i>Scripts &gt; Lumen &gt; 2 Feeders</i>, and an entry
+brings the open window to the front on its tab.</p>
+<p><b>Check pick locations</b>: the feeders of the open job (untick <i>only feeders of the open job</i> for every Photon feeder),
 with the references they serve, how many are left and the job status. <b>Next &gt;&gt;</b> moves the top camera to the
 next feeder, <i>&lt;&lt; Previous</i> back, double-click a row goes to that one; the line on top says where the camera is.
 Feeders that are not Photon feeders (tray, strip) have no automatic check: camera round and <i>Set offset by
@@ -524,7 +526,7 @@ hand</i> only.</p>
 search runs (the same as <i>Machines &gt; Feeders &gt; Photon global config &gt; Search</i>; about 3 s for 48 feeders, no
 motion). Every feeder gets its current slot address; one that does not answer loses it, and an unknown feeder is added
 by OpenPnP. The OpenPnP log line "Lumen feeder-search" says what changed.</p>
-<p><b>Unfeed / restore</b> (all Photon feeders on the bus; the feeder firmware moves the tape, the head moves only
+<p><b>Unfeed and restore tapes</b> (all Photon feeders on the bus; the feeder firmware moves the tape, the head moves only
 for the camera): before you change the parts in feeders or take feeders out (a firmware change by hand), <i>Unfeed</i>
 drives the tape BACK so the parts lying open in the feeder window go under the feeder cover and cannot jump out or be
 lost. It goes slowly: short steps (default 1 mm) with a pause - the firmware drives every move at full power, a short
@@ -541,21 +543,21 @@ tell, ticked, look at the photos. <i>One feeder at a time</i> puts the top camer
 moves - watch it in OpenPnP's camera view. <i>Check with the camera afterwards</i>: after an unfeed the same two photos
 must show no part left in the window,
 after a restore the part must be at the pick location (paper tape; clear / black tape: look at the photo). The same
-check as <i>Job feeders &gt; Check selected</i>.</li>
+check as <i>Check pick locations &gt; Check selected</i>.</li>
 <li><b>Safety:</b> a move is never sent twice (a lost reply could mean it moved already): such a feeder is
 <i>UNCERTAIN</i> - check with the camera, correct with <i>Back / Forward 0.5 mm</i>, then <i>Mark as ready</i> or
 <i>Restore</i>. Unfed feeders are disabled in OpenPnP until restored (tick box), so a job does not feed from them.
 <i>Stop</i> ends after the step in progress; the done distance is kept.</li></ul></p>
-<p><b>Assign feeders (new board)</b>: """ + HELP["feeder_assist"]["html"].split("<p><b>Tab Assign feeders</b> (new board / panel): ", 1)[-1],
+<p><b>Assign feeders to new board</b>: """ + HELP["feeder_assist"]["html"].split("<p><b>Tab Assign feeders to new board</b> (new board / panel): ", 1)[-1],
     "tips": {},
     "columns": {},
     "tabs": {
-        "Job feeders": "The open job's feeders: camera round (Next / Previous), check them now with the camera, apply the "
+        "Check pick locations": "The open job's feeders: camera round (Next / Previous), check them now with the camera, apply the "
                        "pick offset, set it by hand.",
-        "Options per feeder": HELP["part_check"]["tabs"]["Options per feeder"],
-        "Assign feeders (new board)": "A new board / panel: which set-up feeder holds each part (name matching), applied "
+        "Options while feeding": HELP["part_check"]["tabs"]["Options while feeding"],
+        "Assign feeders to new board": "A new board / panel: which set-up feeder holds each part (name matching), applied "
                                       "after your confirmation.",
-        "Unfeed / restore": "Every Photon feeder on the bus: tape driven back slowly so the open parts go under the cover "
+        "Unfeed and restore tapes": "Every Photon feeder on the bus: tape driven back slowly so the open parts go under the cover "
                             "(changing parts, taking feeders out), and forward again by the same distance.",
     },
 }
@@ -563,12 +565,12 @@ for _k in ("part_check", "feeder_assist"):
     HELP["feeders"]["tips"].update(HELP[_k]["tips"])
     HELP["feeders"]["columns"].update(HELP[_k].get("columns", {}))
 HELP["feeders"]["tips"].update({
-    "Camera to feeder": "Top camera to the clicked feeder's pick location (any tab; double-click a row in Job feeders).",
-    "<< Previous": "Top camera to the previous feeder of the Job feeders list (wraps round).",
-    "Next >>": "Top camera to the next feeder of the Job feeders list, in slot order (wraps round).",
-    "Identify (blink LED)": "The clicked Photon feeder (Job feeders / Options, or the lower list in Assign feeders) blinks "
+    "Camera to feeder": "Top camera to the clicked feeder's pick location (any tab; double-click a row in Check pick locations).",
+    "<< Previous": "Top camera to the previous feeder of the list in Check pick locations (wraps round).",
+    "Next >>": "Top camera to the next feeder of the list in Check pick locations, in slot order (wraps round).",
+    "Identify (blink LED)": "The clicked Photon feeder (Check pick locations / Options, or the lower list in Assign feeders to new board) blinks "
                             "its LED white 3 times. No motion.",
-    "only feeders of the open job": "Job feeders / Options: only the feeders whose part the open job places (default). "
+    "only feeders of the open job": "Check pick locations / Options: only the feeders whose part the open job places (default). "
                                     "Untick: every Photon feeder. Hidden rows are unticked.",
     "search feeder addresses when the machine is enabled": "OpenPnP's Photon bus search (Photon global config > Search) "
                                     "at every machine enable: slot addresses up to date, ~3 s, no motion. Logged as "
@@ -634,10 +636,10 @@ of a SOD-323), which is right for this check.</p>
 test placement stopped on its first part with "width too large: nominal 0.000"): select it and press
 <b>Measure body size...</b> - after you confirm, one part is fed and picked from its feeder, shown to the bottom camera
 5 times (nozzle turned 0 / 90 / 180 / 270 / 0 deg) and given back; only when the shots agree within 10 % is their
-median proposed, and it is applied only when you confirm (the same as <i>Job Readiness &gt; Measure body size</i>).
+median proposed, and it is applied only when you confirm (the same as <i>Check job parts and feeders &gt; Measure body size</i>).
 When the shots give no size, it tells what to adjust in the bottom-vision pipeline and where, with the shot images.
 No part at hand, or the shots disagree: <b>Set size by hand...</b> takes width x height in mm from the datasheet (what
-the bottom camera sees: leads included for SOT / QFP). <i>Orientation Setup</i> opens this window on such a package
+the bottom camera sees: leads included for SOT / QFP). <i>Set pin 1 orientation</i> opens this window on such a package
 before a test placement.</p>
 <p><b>Vacuum</b>: <i>Measure free air</i> turns the pump and the valve on for 1.5 s per nozzle (empty, no motion). The part-on
 high limit goes halfway between the highest good pick and free air. The <b>part-off check</b> (OpenPnP turns the vacuum
@@ -674,7 +676,7 @@ configuration.</p>
 
 
 HELP["orientation"] = {
-    "title": "Orientation Setup - pin 1 in the feeder vs. in the CAD footprint",
+    "title": "Set pin 1 orientation - pin 1 in the feeder vs. in the CAD footprint",
     "html": """
 <p>For parts where orientation matters: pin 1 <b>in the feeder</b> (seen from above) and <b>in the CAD footprint</b>
 at 0 deg. From the two the rotation in the feeder follows (4 corners = 0/90/180/270).</p>
@@ -753,7 +755,7 @@ board): the part is picked up again afterwards.</p>
 rotation offset, over the bottom camera) runs for that nozzle - also N2 - even if an older result is stored. Later
 trials in the same session use it. If calibration is switched off for the tip, the photo panel says so in red.</p>
 <p><b>Package without body size</b> (the list says NO BODY SIZE): when the part's bottom vision checks the size,
-OpenPnP would stop before the place ("width too large: nominal 0.000"). <i>Start</i> then offers <i>Preflight &gt; Pick
+OpenPnP would stop before the place ("width too large: nominal 0.000"). <i>Start</i> then offers <i>Machine checklist before job &gt; Pick
 safety</i> on that package: measure it with the bottom camera (5 shots, median, you confirm) or set it by hand; then
 start again. Without <i>Bottom vision alignment</i> the size is not needed.</p>
 <p>In the photo: the <b>red dot</b> = pin 1 of the <b>part</b> (click it; preset only when a golden sample of the package
@@ -766,8 +768,8 @@ with the part at about 2.2 x its size filling the square (the square is as large
 makes it bigger); further in, the camera's pixels are interpolated. Clicks set the marks at the zoomed position.</p>
 <p><b>Photo quality:</b> the photo is the average of several camera frames (less noise and JPEG blocking, so faint marks
 stay visible). A second photo is taken with the camera in its <b>human view</b> (natural colours, Scripts &gt; Lumen &gt;
-Camera Views) and the camera goes straight back to the machine view; the analysis uses the machine-view photo.
-<b>Photo view</b>: <i>your view (Camera Views)</i> (the photo in the view chosen in Camera Views; default when there is one), <i>machine view (as taken)</i>, and computed
+Camera views) and the camera goes straight back to the machine view; the analysis uses the machine-view photo.
+<b>Photo view</b>: <i>your view (Camera views)</i> (the photo in the view chosen in Camera views; default when there is one), <i>machine view (as taken)</i>, and computed
 from the machine photo (display only): <i>more contrast</i> raises the local brightness contrast;
 <i>marking (colour)</i> shows red minus blue, smoothed and stretched over the body: a laser-etched pin-1 dot, logo or
 text looks warmer than the mould compound under the Lumen's light but hardly brighter, so it shows bright there while
@@ -777,7 +779,7 @@ not visible to the camera under its light - check the part by eye or with a magn
 <i>After the decision</i>, returns it to its feeder with OpenPnP's take-back: <b>Photon: back into its pocket, the next feed
 is skipped</b> (the tape does not move, the job picks this same part); strip / tray feeders: back into its pocket, feed count
 - 1. If the feeder cannot take it back it is discarded and that is reported. A corrected rotation is applied only
-<b>after</b> the part is back (you are asked), and the marks are stored as confirmed for Orientation Setup. Closing the window
+<b>after</b> the part is back (you are asked), and the marks are stored as confirmed for Set pin 1 orientation. Closing the window
 with the part on the board asks what to do with it.</p>
 <p>Not used: the Lumen while-feeding camera check and the pick vacuum check (they belong to job feeds); the job's placed
 status is not changed.</p>
@@ -800,7 +802,7 @@ status is not changed.</p>
                       "Views); machine view (as taken, used for the analysis); more contrast (local "
                       "brightness contrast); marking (colour): red minus blue, smoothed - a laser-etched pin-1 dot, logo "
                       "or text on a dark IC shows bright even when it is invisible as taken.",
-        "Save as golden sample": "Only for a CORRECT part: Placement Inspection compares later placements of this "
+        "Save as golden sample": "Only for a CORRECT part: Inspect placements compares later placements of this "
                                            "package with this photo, and the next test placement can preset the part mark.",
         "Start test placement": "Feed, pick, align, place on the selected placement, photograph. Asks first.",
         "Retake photo": "Photograph the placed part again (camera only).",
@@ -813,7 +815,7 @@ status is not changed.</p>
 
 # ---------------------------------------------------------------------------------------
 HELP["pick_learning"] = {
-    "title": "Pick Offset Learning - systematic pick error per feeder",
+    "title": "Learn pick offsets (lumen profile) - systematic pick error per feeder",
     "html": """
 <p>From the bottom-vision offsets recorded during jobs (lumen profile) a systematic pick error per feeder is
 learned. Nothing changes automatically: select a feeder with a suggestion and <i>Apply</i> (damped, limited
@@ -834,7 +836,7 @@ step, logged, undoable). After a correction only newer samples count; if they ge
 
 # ---------------------------------------------------------------------------------------
 HELP["preflight"] = {
-    "title": "Preflight - checklist before a job",
+    "title": "Machine checklist before job - machine, feeders and job checked in one click; Pick safety",
     "html": """
 <p>Runs the checks of ~/.openpnp2/lumen/preflight.json (edit to switch steps on/off or change severity):
 machine enabled, job open (and no board still at X 0 / Y 0, i.e. added again without its position), home if needed, lights, nozzle tips, vacuum sensors, job readiness, feeder bus,
@@ -856,7 +858,7 @@ also when your preflight.json is older. Result PASS / WARN / FAIL; it does not s
 
 # ---------------------------------------------------------------------------------------
 HELP["machine_cal"] = {
-    "title": "Machine Calibration - the Opulo V4.1 calibration guide, automated",
+    "title": "Calibrate machine - the Opulo V4.1 calibration guide, automated",
     "html": """
 <p>All <b>fundamental</b> and <b>optional</b> calibration steps of the Opulo LumenPnP V4.1 guide
 (Issues &amp; Solutions), in the guide's order. Each calibration is done by <b>OpenPnP's own routine</b> (the same as

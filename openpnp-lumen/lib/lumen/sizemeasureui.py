@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Package body size: measure it with the bottom camera (lumen.sizemeasure, 5 shots, median) or type it by hand.
-The windows around it, shared by Job Readiness, Preflight > Pick safety and Orientation Setup (Jython / Swing).
+The windows around it, shared by Check job parts and feeders, Machine checklist before job > Pick safety and Set pin 1 orientation (Jython / Swing).
 Nothing changes until the person confirms; the size goes into the package footprint (picksafety.apply_size)."""
 from __future__ import absolute_import, division, print_function
 
@@ -55,7 +55,7 @@ def source(machine, parts):
 def measure(machine, gui, parent, part, feeder, nozzle, log, done=None, status=None, allow_paused=False):
     """Confirm, measure in the background, show the 5 shots, apply the median after a second confirmation.
     done(text) runs on the Swing thread at the end (also when nothing was applied).  allow_paused: also with the
-    job paused (Job Readiness)."""
+    job paused (Check job parts and feeders)."""
     from javax.swing import JOptionPane
     pkg = part.getPackage()
     status = status or (lambda t: None)

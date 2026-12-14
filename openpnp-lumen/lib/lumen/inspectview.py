@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Placement Inspection: one window for the inspected placements (Jython, Swing).
+"""Inspect placements: one window for the inspected placements (Jython, Swing).
 
 The picture with the result drawn in (zoom / pan), << Previous / Next >> (also the arrow keys) through the table's
 inspected rows in the table's order (optionally only the ones not OK), and the operator's decisions: Camera to part,

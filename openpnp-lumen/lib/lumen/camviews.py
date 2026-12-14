@@ -12,9 +12,9 @@ light (M150 brightness / colour, OpenPnP's light automation paused while the vie
   and is what every switch returns to.
 - "human view" starts from the device's own defaults with automatic white balance and exposure (natural
   colours, the camera's sharpening); tune it in OpenPnP's Device Settings and save it with Scripts > Lumen >
-  Camera Views.  More views can be saved under any name.
+  Camera views.  More views can be saved under any name.
 - PRESETS: candidate views added once (more contrast, dimmed / red ring, ring off for a side lamp), to be
-  compared on a real part with Camera Views > Compare views.
+  compared on a real part with Camera views > Compare views.
 
 Stored in ~/.openpnp2/lumen/camera-views.json, per camera name.  While a view other than the machine view is
 applied the file says so ("active"); Events/Startup.py puts the machine view back if OpenPnP was closed in
@@ -484,6 +484,6 @@ def restore_when_ready(store, cameras, log=print, tries=30, wait_s=2.0, sleep=ti
             return []
         sleep(wait_s)
     for c in left:
-        log("camera %s is still in '%s': open Scripts > Lumen > Camera Views > Back to machine view"
+        log("camera %s is still in '%s': open Scripts > Lumen > 4 Machine setup > Camera views > Back to machine view"
             % (c.getName(), store.active(c.getName())))
     return [c.getName() for c in left]

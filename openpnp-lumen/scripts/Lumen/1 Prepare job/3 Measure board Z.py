@@ -1,4 +1,4 @@
-# Scripts > Lumen > Board Z Probe
+# Scripts > Lumen > 1 Prepare job > 3 Measure board Z
 #
 # Measures the board surface Z on the board fiducials of the open job by vacuum contact: the
 # nozzle (vacuum on) goes down in 0.05 mm steps at 5 % speed and stops at the first drop of the
@@ -84,7 +84,7 @@ class BoardZ(object):
         fids = board_fiducials(job) if job is not None else []
         self.model.rows = [{"bl": bl, "board": bl.getPlacementsHolder().getName(), "fid": pid, "x": loc.getX(), "y": loc.getY()}
                            for bl, pid, loc in fids]
-        f = self.frame = JFrame("Board Z probe (vacuum contact)")
+        f = self.frame = JFrame("Measure board Z (vacuum contact)")
         f.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE)
         root = JPanel(BorderLayout(6, 6))
         root.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8))

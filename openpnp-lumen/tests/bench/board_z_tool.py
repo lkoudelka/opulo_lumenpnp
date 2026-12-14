@@ -10,7 +10,7 @@ class Tab(object):
 class G(object):
     def getJobTab(self):
         return Tab()
-g, cls = load_script("Board_Z_Probe.py")
+g, cls = load_script("1 Prepare job/3 Measure board Z.py")
 g["gui"] = G()
 FakeOptionPane.answer = 0
 d = g[cls]()

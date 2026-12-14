@@ -107,22 +107,35 @@ def render(panel, name):
     return p
 
 
-TOOLS = [("Feeders.py", "feeders"), ("Board_Z_Probe.py", "board_z"), ("Nozzle_Offset_Calibration.py", "nozzle_cal"),
-         ("Placement_Inspection.py", "inspection"), ("Feeder_Firmware_Update.py", "firmware_update"),
-         ("Job_Readiness.py", "job_readiness"), ("Last_Placements.py", "last_placements"), ("Orientation_Setup.py", "orientation"),
-         ("Pick_Offset_Learning.py", "pick_learning"), ("Preflight.py", "preflight"),
-         ("Machine_Calibration.py", "machine_cal"), ("Camera_Views.py", "camera_views")]
+FEEDERS = "Feeders window"          # lib/lumen/feederswin.py, opened by the 4 menu entries in 2 Feeders
+TOOLS = [(FEEDERS, "feeders"), ("1 Prepare job/3 Measure board Z.py", "board_z"), ("4 Machine setup/Calibrate nozzle offsets.py", "nozzle_cal"),
+         ("3 After job/Inspect placements.py", "inspection"), ("2 Feeders/Update feeder firmware.py", "firmware_update"),
+         ("1 Prepare job/1 Check job parts and feeders.py", "job_readiness"), ("3 After job/Last placements.py", "last_placements"), ("1 Prepare job/2 Set pin 1 orientation.py", "orientation"),
+         ("3 After job/Learn pick offsets (lumen profile).py", "pick_learning"), ("1 Prepare job/4 Machine checklist before job.py", "preflight"),
+         ("4 Machine setup/Calibrate machine (V4.1 guide).py", "machine_cal"), ("4 Machine setup/Camera views.py", "camera_views")]
 OBJS = {}
-for script, key in TOOLS:
-    src = open(os.path.join(ROOT, "scripts", "Lumen", script)).read().rstrip().split("\n")
+def load_tool(script):
+    """(globals, class name) of a menu script's window; the Feeders window is a module (its globals = the module's)."""
     g = {"__name__": "__main__", "scripting": Scr(), "machine": machine, "gui": G()}
+    if script == FEEDERS:
+        import lumen.feederswin as fw
+        reload(fw)
+        for k in ("scripting", "machine", "gui"):
+            fw.__dict__[k] = g[k]
+        return fw.__dict__, "PartCheck"
+    src = open(os.path.join(ROOT, "scripts", "Lumen", script)).read().rstrip().split("\n")
+    _exec(compile("\n".join(src[:-1]) + "\n", script, "exec"), g)
+    return g, src[-1].replace("()", "").strip()
+
+
+for script, key in TOOLS:
     Frame.instances = []
     try:
-        _exec(compile("\n".join(src[:-1]) + "\n", script, "exec"), g)
+        g, cls = load_tool(script)
         g["JFrame"] = Frame
         g["JOptionPane"] = Pane
         g["oppnp"].JOptionPane = Pane
-        obj = g[src[-1].replace("()", "").strip()]()
+        obj = g[cls]()
         OBJS[script] = (g, obj)
     except Exception as e:
         check("%s opens" % script, False, e)
@@ -138,12 +151,12 @@ for script, key in TOOLS:
         sp = hp[0].getClientProperty("lumen.help.text")
         btn.doClick()
         ok = sp.isVisible() and btn.getText().startswith(u"▾")
-        if script in ("Feeders.py", "Board_Z_Probe.py"):
+        if script in (FEEDERS, "1 Prepare job/3 Measure board Z.py"):
             render(content, "help-%s-open.png" % key)
         btn.doClick()
         ok = ok and not sp.isVisible()
     check("%-30s help panel opens and closes" % script, ok)
-    if script == "Machine_Calibration.py":
+    if script == "4 Machine setup/Calibrate machine (V4.1 guide).py":
         render(content, "machine_cal-steps.png")
         obj.show_question("Change the nozzle tip by hand",
                           "<p>OpenPnP moved N1 to the tip change position.</p><p><b>Please perform a manual nozzle tip N045 "
@@ -185,13 +198,13 @@ for script, key in TOOLS:
         machine.setSpeed(_speed0)
         obj.cal = None
         g_mc["oppnp"].confirm_ready, g_mc["oppnp"].run_machine_task = _orig_cr, _orig_rmt
-    if script == "Feeders.py":
+    if script == FEEDERS:
         render(content, "help-%s-closed.png" % key)
         tips = [c.getToolTipText() for c in uihelp._walk(content) if hasattr(c, "getText") and unicode(c.getText()).startswith(u"return fails")]
         check("example tooltip (return fails option) is the concrete text", tips and "Off (default)" in tips[0], tips[:1])
         hdr = [c for c in uihelp._walk(content) if c.getClass().getSimpleName() == "JTable"][0].getTableHeader()
         check("table header visible in the scroll pane (column tips)", hdr.isShowing() or hdr.getParent() is not None, hdr.getParent())
-    if script == "Feeders.py" and len(obj.opt_model.rows) >= 2:
+    if script == FEEDERS and len(obj.opt_model.rows) >= 2:
         import json as _j
         from java.lang import Integer as _I
         sf = os.path.join(sandbox, "lumen", "settings.json")
@@ -227,7 +240,7 @@ for script, key in TOOLS:
         check("Save defaults: feedwatch / pickvac defaults stored, own values kept", d["feedwatch"]["every"] == 4
               and d["feeder_options"].get(hw[0]) == {"watch": True} and str(obj.opt_model.getValueAt(r0, 4)) == "4",
               (d["feedwatch"], d["feeder_options"].get(hw[0]), str(obj.opt_model.getValueAt(r0, 4))))
-    if script == "Orientation_Setup.py" and obj.model.rows:
+    if script == "1 Prepare job/2 Set pin 1 orientation.py" and obj.model.rows:
         obj.table.setRowSelectionInterval(0, 0)
         Frame.instances = []
         dlg = obj.check()
@@ -262,7 +275,7 @@ v.zp.wheel(300, 150, -2)
 ip = v.to_image(300, 150)
 check("image view: zoomed click -> the same image pixel as before zooming", abs(ip[0] - 150) < 1e-6 and abs(ip[1] - 75) < 1e-6, ip)
 
-g_o, o_obj = OBJS["Orientation_Setup.py"]
+g_o, o_obj = OBJS["1 Prepare job/2 Set pin 1 orientation.py"]
 sq = g_o["DotSquare"]("t", "s", None)
 sq.setSize(320, 380)
 mx, my = sq.mark_xy("TR") if "TR" in g_o["POS"] else sq.mark_xy(list(g_o["POS"])[0])
@@ -324,7 +337,7 @@ check("sharp shrink: copies are kept (no work per repaint)", sh.get(big, 0.2)[0]
 sq2.zp.reset()
 
 # Feeder Part Check: only the open job's feeders, offset set by hand in the photo
-g_p, pc = OBJS["Feeders.py"]
+g_p, pc = OBJS[FEEDERS]
 jp = g_p["job_part_ids"](G())
 pc.job_only.setSelected(True)
 pc.apply_filter()
@@ -486,7 +499,9 @@ if lw:
 # there globals() is a Java scope object, not a dict (Preflight crashed on globals().items(), 2026-11-25).
 from javax.script import ScriptEngineManager, SimpleBindings
 eng = ScriptEngineManager().getEngineByExtension("py")
-for script, key in TOOLS:
+LAUNCHERS = sorted(os.listdir(os.path.join(ROOT, "scripts", "Lumen", "2 Feeders")))
+ENGINE_SCRIPTS = [s_ for s_, k_ in TOOLS if s_ != FEEDERS] + ["2 Feeders/" + n for n in LAUNCHERS if n != "Update feeder firmware.py"]
+for script in ENGINE_SCRIPTS:
     src = open(os.path.join(ROOT, "scripts", "Lumen", script)).read().rstrip().split("\n")
     b = SimpleBindings()
     b.put("scripting", Scr())
@@ -497,5 +512,30 @@ for script, key in TOOLS:
         check("%-30s module level runs in OpenPnP's script engine" % script, True)
     except Exception as e:
         check("%-30s module level runs in OpenPnP's script engine" % script, False, str(e)[:200])
+
+# Scripts > Lumen > 2 Feeders: one menu entry per tab of the one Feeders window
+g_f, fw_obj = OBJS[FEEDERS]
+titles = [str(fw_obj.tabs.getTitleAt(i)) for i in range(fw_obj.tabs.getTabCount())]
+check("Feeders tabs = the menu entries in 2 Feeders", sorted(t + ".py" for t in titles) == sorted(
+    n for n in LAUNCHERS if n != "Update feeder firmware.py"), (titles, LAUNCHERS))
+launch = {}
+for n in LAUNCHERS:
+    last = open(os.path.join(ROOT, "scripts", "Lumen", "2 Feeders", n)).read().rstrip().split("\n")[-1]
+    if "feederswin.show" in last:
+        launch[n[:-3]] = last.split('"')[1]
+check("each menu entry opens its own tab", all(g_f["TAB_TITLE"].get(k) == t for t, k in launch.items()) and len(launch) == 4,
+      launch)
+sel = []
+for t, k in sorted(launch.items()):
+    fw_obj.focus(k)
+    sel.append(str(fw_obj.tabs.getTitleAt(fw_obj.tabs.getSelectedIndex())) == t)
+check("focus(tab) shows that tab", all(sel) and len(sel) == 4, sel)
+_ow = g_f["open_window"]
+g_f["open_window"] = lambda: fw_obj
+Frame.instances = []
+again = g_f["show"](Scr(), machine, G(), "unfeed")
+check("a second menu entry reuses the open window (no new window, its tab shown)",
+      again is fw_obj and not Frame.instances and fw_obj.tabs.getSelectedIndex() == titles.index(g_f["TAB_TITLE"]["unfeed"]))
+g_f["open_window"] = _ow
 S.out.println("\n%d/%d checks passed" % (sum(results), len(results)))
 S.exit(0 if all(results) else 1)

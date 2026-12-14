@@ -1,33 +1,39 @@
-# Scripts > Lumen > Feeders   (Feeder Part Check + Feeder Assistant, merged 2026-11-26)
+# The Feeders window (Feeder Part Check + Feeder Assistant, merged 2026-11-26), opened from the menu entries in
+# Scripts > Lumen > 2 Feeders (one per tab, see TABS) and by Check job parts and feeders > Go to problem.  One window:
+# a second menu entry brings the open window to the front on its tab (show()).
 #
-# Tab "Job feeders": the feeders of the open job (untick the filter: all Photon feeders), with their references, how
-# many are left and the job status.  << Previous / Next >> / double-click: the top camera goes to the feeder.
-# Tab "Assign feeders": parts of a new board / panel without a feeder -> matching set-up feeders (lumen.feederassign).
-#
+# Tab "Check pick locations": the feeders of the open job (untick the filter: all Photon feeders), with their references,
+# how many are left and the job status.  << Previous / Next >> / double-click: the top camera goes to the feeder.
 # Tick feeders and press Check: the top camera visits each pick location (camera only, no feed, no
 # nozzle down).  The pocket centre is found from the sprocket holes (EIA tape geometry: paper, clear
 # and black tape, any part size); "part at pick" is detected on paper tape (shown "?" otherwise).
 # A part already in the pick pocket sets OpenPnP's feed option SkipNext (the next feed is skipped).
 # "Apply offset" moves the pick location onto the pocket centre (read back, max 2 mm).
+# Tab "Options while feeding": every feeder can have its own while-feeding and pick-vacuum options
+# (lumen.feederopts); without an own value the Defaults apply (shown grey).
 # "While feeding": the same check runs during the job every N feeds of the ticked feeders
 # (Events/Feeder.BeforeFeed): skip the feed if a part is at pick, centre the pick location
 # (optionally after confirmation).  Columns sort by clicking the header.
-# Tab "Options per feeder": every feeder can have its own while-feeding and pick-vacuum options
-# (lumen.feederopts); without an own value the Defaults apply (shown grey).
 # "Pick vacuum check" (Events/Nozzle.AfterPick): after each pick the vacuum level is compared with the
 # feeder's typical good pick; clearly closer to free air (edge pick) -> the next feed of that feeder
 # runs the camera re-centring check.  Thresholds per nozzle tip in vacuum counts.
-# "Go to pick location" moves the top camera over the clicked feeder; "Identify" blinks its LED.
+# Tab "Assign feeders to new board": parts of a new board / panel without a feeder -> matching set-up feeders
+# (lumen.feederassign).  Tab "Unfeed and restore tapes": lumen.unfeedui.
 # "search feeder addresses when the machine is enabled" (default on): OpenPnP's Photon bus search runs at every enable
 # (lumen.feedersearch, installed by Events/Startup).
+#
+# OpenPnP's script globals scripting / machine / gui are module globals here, set by show() (tests set them directly).
 from __future__ import absolute_import, division, print_function
 
 import os
-import sys
 
-_LIB = os.path.join(str(scripting.getScriptsDirectory().getParent()), "lumen", "lib")
-if _LIB not in sys.path:
-    sys.path.insert(0, _LIB)
+scripting = machine = gui = None                                 # OpenPnP's script globals, set by show()
+
+# tab key -> tab title (= the menu entry in Scripts > Lumen > 2 Feeders)
+TABS = [("check", "Check pick locations"), ("options", "Options while feeding"),
+        ("assign", "Assign feeders to new board"), ("unfeed", "Unfeed and restore tapes")]
+TAB_TITLE = dict(TABS)
+WINDOW_KEY = "lumen.feeders.window"                              # client property of the open window's root pane
 import lumen.oppnp
 import lumen.helptext
 import lumen.uihelp
@@ -264,9 +270,8 @@ def verdict(res):
 
 
 class PartCheck(object):
-    def __init__(self):
+    def __init__(self, tab=None, part=None):
         from org.openpnp.machine.photon import PhotonFeeder
-        focus = globals().get("lumen_focus")                    # set by lumen.gotofix.open_assign (Job Readiness)
         self.settings = oppnp.Settings(scripting)
         self.log = oppnp.FileLog(scripting, "feeder-part-check")
         self.save_dir = os.path.join(oppnp.lumen_dir(scripting), "feeder-check")
@@ -314,7 +319,7 @@ class PartCheck(object):
         b.add(JButton("Apply offset to selected", actionPerformed=lambda e: self.apply()))
         b.add(JButton("Set offset by hand (photo)...", actionPerformed=lambda e: self.hand_offset()))
         t1.add(b, BorderLayout.SOUTH)
-        self.tabs.addTab("Job feeders", None, t1, lumen.helptext.HELP["feeders"]["tabs"]["Job feeders"])
+        self.tabs.addTab(TAB_TITLE["check"], None, t1, lumen.helptext.HELP["feeders"]["tabs"][TAB_TITLE["check"]])
         # -- tab 2: options per feeder ---------------------------------------------------------------
         t2 = JPanel(BorderLayout(6, 6))
         defs = JPanel(GridLayout(0, 1))
@@ -373,15 +378,13 @@ class PartCheck(object):
                       "the edit applies to all of them."))
         ob.add(JButton("Reset highlighted to defaults", actionPerformed=lambda e: self.reset_highlighted()))
         t2.add(ob, BorderLayout.SOUTH)
-        self.tabs.addTab("Options per feeder", None, t2, lumen.helptext.HELP["feeders"]["tabs"]["Options per feeder"])
+        self.tabs.addTab(TAB_TITLE["options"], None, t2, lumen.helptext.HELP["feeders"]["tabs"][TAB_TITLE["options"]])
         # -- tab 3: assign feeders to a new board / panel (was Feeder Assistant) -----------------------
         self.assign = feederassign.FeederAssign(machine, gui, scripting, fr)
-        self.tabs.addTab("Assign feeders (new board)", None, self.assign.panel,
-                         lumen.helptext.HELP["feeders"]["tabs"]["Assign feeders (new board)"])
+        self.tabs.addTab(TAB_TITLE["assign"], None, self.assign.panel, lumen.helptext.HELP["feeders"]["tabs"][TAB_TITLE["assign"]])
         # -- tab 4: unfeed / restore all Photon feeders (changing parts, taking feeders out) --------------------
         self.unfeed = lumen.unfeedui.Unfeed(machine, gui, scripting, fr)
-        self.tabs.addTab("Unfeed / restore", None, self.unfeed.panel,
-                         lumen.helptext.HELP["feeders"]["tabs"]["Unfeed / restore"])
+        self.tabs.addTab(TAB_TITLE["unfeed"], None, self.unfeed.panel, lumen.helptext.HELP["feeders"]["tabs"][TAB_TITLE["unfeed"]])
         root.add(self.tabs, BorderLayout.CENTER)
         b2 = JPanel(FlowLayout(FlowLayout.RIGHT))
         self.search_on_enable = JCheckBox("search feeder addresses when the machine is enabled",
@@ -403,10 +406,20 @@ class PartCheck(object):
         fr.setLocationRelativeTo(gui)
         self.job_parts = None
         self.apply_filter()
+        rp = fr.getRootPane()
+        if rp is not None:                                      # (None only for the tests' stand-in window)
+            rp.putClientProperty(WINDOW_KEY, self)
         fr.setVisible(True)
-        if focus and focus.get("tab") == "assign":         # opened by Job Readiness > Go to problem
-            self.tabs.setSelectedIndex(2)
-            self.assign.select_part(focus.get("part"))
+        self.focus(tab, part)
+
+    def focus(self, tab=None, part=None):
+        """Show the tab with key tab (TABS; None: leave it); part: select it in the Assign tab (Go to problem)."""
+        if tab in TAB_TITLE:
+            i = self.tabs.indexOfTab(TAB_TITLE[tab])
+            if i >= 0:
+                self.tabs.setSelectedIndex(i)
+        if tab == "assign" and part:
+            self.assign.select_part(part)
 
     # -- filter: only the open job's feeders ------------------------------------------------
     def shown(self, x):
@@ -584,7 +597,7 @@ class PartCheck(object):
             self.camera_to(x, "")
 
     def camera_step(self, d):
-        """<< Previous / Next >>: the camera round over the rows shown in 'Job feeders' (wraps round)."""
+        """<< Previous / Next >>: the camera round over the rows shown in 'Check pick locations' (wraps round)."""
         self.tabs.setSelectedIndex(0)
         n = self.table.getRowCount()
         if n == 0:
@@ -947,4 +960,30 @@ class PartCheck(object):
         self.model.fireTableDataChanged()
 
 
-PartCheck()
+def open_window():
+    """The Feeders window that is open (its PartCheck), or None.  Found through the Swing windows, so it works from
+    any script engine (each menu script runs in its own Python interpreter)."""
+    from java.awt import Window
+    for w in Window.getWindows():
+        try:
+            if isinstance(w, JFrame) and w.isDisplayable():
+                pc = w.getRootPane().getClientProperty(WINDOW_KEY)
+                if pc is not None and hasattr(pc, "focus"):
+                    return pc
+        except (Exception, JavaException):
+            pass
+    return None
+
+
+def show(scripting_, machine_, gui_, tab=None, part=None):
+    """Open the Feeders window on tab (key of TABS), or bring the open one to the front on that tab."""
+    global scripting, machine, gui
+    pc = open_window()
+    if pc is not None:
+        pc.focus(tab, part)
+        from java.awt import Frame
+        pc.frame.setState(Frame.NORMAL)
+        pc.frame.toFront()
+        return pc
+    scripting, machine, gui = scripting_, machine_, gui_
+    return PartCheck(tab, part)

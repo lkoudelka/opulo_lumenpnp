@@ -1,4 +1,4 @@
-# Scripts > Lumen > Feeder Firmware Update
+# Scripts > Lumen > 2 Feeders > Update feeder firmware
 #
 # Update Photon feeder firmware over the machine's RS-485 bus (Marlin M485), with the
 # feeders mounted and OpenPnP connected.  Pick the firmware binary, scan the bus, tick
@@ -83,7 +83,7 @@ class UpdateDialog(object):
         self.busy = False
         self.model = FeederModel()
 
-        f = self.frame = JFrame("Photon feeder firmware update (bus)")
+        f = self.frame = JFrame("Update feeder firmware (Photon bus)")
         f.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE)
         root = JPanel(BorderLayout(6, 6))
         root.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8))

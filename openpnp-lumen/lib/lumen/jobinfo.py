@@ -169,7 +169,7 @@ def readiness(job, machine, lumen_profile=None):
         if part is None:
             issues.append("placement has no part")
         elif not r["feeders"]:
-            issues.append("no feeder has this part (Scripts > Lumen > Feeders, tab Assign feeders, finds set-up feeders by name)")
+            issues.append("no feeder has this part (Scripts > Lumen > 2 Feeders > Assign feeders to new board, finds set-up feeders by name)")
             fixes.append(fix("assign", "no feeder has %s: assign one" % r["part_id"], r["part_id"]))
         elif not r["enabled_feeders"]:
             issues.append("no usable feeder: " + "; ".join(
@@ -210,7 +210,7 @@ def readiness(job, machine, lumen_profile=None):
                                          % (r["package"], r["part_id"]), part))
                     issues.append("package %s has no body size: the bottom-vision size check would reject every part "
                                   "(\"width too large: nominal 0.000\")" % r["package"])
-                    fixes.append(fix("package", "body size of package %s (tab Footprint, or Preflight > Pick safety "
+                    fixes.append(fix("package", "body size of package %s (tab Footprint, or Machine checklist before job > Pick safety "
                                      "learns it)" % r["package"], part.getPackage()))
             except Exception:
                 pass

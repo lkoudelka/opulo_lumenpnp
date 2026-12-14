@@ -152,7 +152,7 @@ def render(panel, name):
     return p
 
 
-g, cls = load("Orientation_Setup.py")
+g, cls = load("1 Prepare job/2 Set pin 1 orientation.py")
 ui = g[cls]()
 rows0 = list(ui.model.rows)
 import lumen.orientation as _ori_host
@@ -240,7 +240,7 @@ fh.close()
 ui.add_source("gerber", gpath)
 _Sys.out.println(ui.last_import)
 check("GUI: top copper Gerber import verified 4 of 4", "4 of 4 placements verified" in ui.last_import, ui.last_import)
-ui2 = load("Orientation_Setup.py")[0][cls]()
+ui2 = load("1 Prepare job/2 Set pin 1 orientation.py")[0][cls]()
 check("reopen: sources reloaded, status kept", dict((r["part_id"], r) for r in ui2.model.rows)["STM32F031C6"]["status"].startswith("CORRECT"))
 
 # --- second board imported from a KiCad .pos only (no .kicad_pcb, no Gerber) -----------------
@@ -289,7 +289,7 @@ job2.addBoardOrPanelLocation(bl2)
 gui = Gui(job2)
 check("OpenPnP .pos import: package id = footprint name", sorted(str(p.getPart().getPackage().getId()) for p in pls)[0]
       == "C_0402_1005Metric", [str(p.getPart().getId()) for p in pls])
-g3, _ = load("Orientation_Setup.py")
+g3, _ = load("1 Prepare job/2 Set pin 1 orientation.py")
 ui3 = g3[cls]()
 ui3.only.setSelected(False)
 ui3.add_library_dir(os.path.expanduser(os.environ.get("FEEDER_LIB", "~/claude/opulo/opulo_feeder/lib/kicad")))
@@ -356,7 +356,7 @@ if os.path.exists(os.path.join(REAL, "Panel.kicad_pcb")):
              "footprint": _ori.footprint_key(i["footprint"])} for i in fps
             if i["side"] == "top" and i["ref"] and "*" not in i["ref"] and i["pins"] >= 1]
     gui = Gui(pos_job("wba65-from-pcb", rows))
-    g4, _ = load("Orientation_Setup.py")
+    g4, _ = load("1 Prepare job/2 Set pin 1 orientation.py")
     ui4 = g4[cls]()
     ui4.add_source("kicad", pcbp)
     check("real KiCad 9 panel: every placement verified from the .kicad_pcb", "%d of %d placements verified" % (len(rows), len(rows))
@@ -369,7 +369,7 @@ if os.path.exists(os.path.join(REAL, "Panel.kicad_pcb")):
     # the real 7-up .pos of another revision against this board file: refused, nothing used
     gui = Gui(pos_job("wba65-7up", [dict(r, rot=r["rot"]) for r in _ori.parse_kicad_pos(os.path.join(REAL, "Panel-top.pos"))
                                      if "*" not in r["ref"]]))
-    g5, _ = load("Orientation_Setup.py")
+    g5, _ = load("1 Prepare job/2 Set pin 1 orientation.py")
     ui5 = g5[cls]()
     ui5.add_source("kicad", pcbp)
     k5 = ui5.last_import

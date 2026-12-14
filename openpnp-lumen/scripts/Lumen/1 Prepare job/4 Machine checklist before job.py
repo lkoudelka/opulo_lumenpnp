@@ -1,4 +1,4 @@
-# Scripts > Lumen > Preflight   (study §4: one-click checklist before a job)
+# Scripts > Lumen > 1 Prepare job > 4 Machine checklist before job   (study §4: one-click checklist before a job)
 #
 # Runs the checks enabled in ~/.openpnp2/lumen/preflight.json (created with defaults on the
 # first run; edit it to switch steps on/off or change severity) and shows PASS / WARN / FAIL.
@@ -74,7 +74,7 @@ DEFAULT = {
          "_help": "OpenPnP's 'Pool scripting engines?' off: every event script (Lumen hooks) loads a new Python "
                   "engine, ~0.6 s per feed / pick / placement"},
         {"id": "orientation", "on": True, "severity": "warn",
-         "_help": "uses Scripts > Lumen > Orientation Setup confirmations; skipped if that helper was never used"},
+         "_help": "uses Scripts > Lumen > 1 Prepare job > 2 Set pin 1 orientation confirmations; skipped if that helper was never used"},
         {"id": "board_z", "on": False, "severity": "warn", "max_tilt_mm": 0.15,
          "_help": "lumen profile only. points: board name -> [[x, y], ...] board coordinates of BARE areas (no parts)",
          "points": {}},
@@ -288,7 +288,7 @@ def st_orientation(cfg, ctx):
     import lumen.orientation as ori
     path = os.path.join(oppnp.lumen_dir(scripting), "orientation.json")
     if not os.path.isfile(path):
-        return None, "Orientation Setup not used (optional)"
+        return None, "Set pin 1 orientation not used (optional)"
     st = ori.Store(path)
     job = gui.getJobTab().getJob()
     used = set(str(pl.getPart().getId()) for _, pl, placed in jobinfo.job_placements(job) if pl.getPart() and not placed)
@@ -327,7 +327,7 @@ STEPS = {"machine_enabled": st_machine_enabled, "job_open": st_job_open, "home":
 
 def confirm_home(parent):
     """Not homed: the person confirms nozzles up and level and the calibration target parked (pictures)."""
-    return homeguard.confirm_unhomed(parent, "Preflight: home the machine?", "Preflight")
+    return homeguard.confirm_unhomed(parent, "Machine checklist before job: home the machine?", "Machine checklist before job")
 
 
 class Model(AbstractTableModel):
@@ -370,7 +370,7 @@ class Preflight(object):
         self.path, self.cfg = load_config()
         self.log = oppnp.FileLog(scripting, "preflight")
         self.model = Model()
-        f = self.frame = JFrame("Preflight")
+        f = self.frame = JFrame("Machine checklist before job")
         f.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE)
         root = JPanel(BorderLayout(6, 6))
         root.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8))

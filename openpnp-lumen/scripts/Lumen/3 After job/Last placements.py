@@ -1,4 +1,4 @@
-# Scripts > Lumen > Last Placements   (study §6: view last placed components, undo)
+# Scripts > Lumen > 3 After job > Last placements   (study §6: view last placed components, undo)
 #
 # Newest placements of the open job first (from the placement journal, see install.sh
 # --journal).  "Mark not placed" clears OpenPnP's Placed flag, so the next job run places

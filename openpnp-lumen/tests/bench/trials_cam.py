@@ -9,7 +9,7 @@ cam = machine.getDefaultHead().getDefaultCamera()
 RAW = args[0] if args else None
 RAW_SLOTS = (3, 4, 12, 15, 28, 38)          # 12 mm black, 12 mm + neighbour, paper off-pitch, empty, empty, paper
 
-g, cls = load_script("Feeders.py")
+g, cls = load_script("Feeders")
 d = g[cls]()
 rows = d.model.rows
 say("== Feeder Part Check: %d feeder rows" % len(rows))
@@ -116,7 +116,7 @@ class _G(object):
         return _Tab()
 
 
-gp, clsp = load_script("Preflight.py")
+gp, clsp = load_script("1 Prepare job/4 Machine checklist before job.py")
 gp["gui"] = _G()
 p = gp[clsp]()
 t0 = time.time()

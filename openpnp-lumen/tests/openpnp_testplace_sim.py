@@ -204,7 +204,7 @@ def render(panel, name):
     return p
 
 
-g, cls = load("Orientation_Setup.py")
+g, cls = load("1 Prepare job/2 Set pin 1 orientation.py")
 ui = g[cls]()
 ui.only.setSelected(False)
 ui.refresh()

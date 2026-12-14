@@ -4,12 +4,12 @@
 jobinfo.readiness() gives every problem row a list of fixes, {kind, text, target}:
 - "feeder":  a feeder of the part that OpenPnP will not use (switched off, no slot, no offset, not on the bus)
              -> Feeders tab, that feeder selected (its settings below the table);
-- "assign":  no feeder has the part -> Scripts > Lumen > Feeders, tab Assign feeders, the part selected;
+- "assign":  no feeder has the part -> the Feeders window, tab Assign feeders to new board, the part selected;
 - "package": nozzle tip compatibility or body size -> Packages tab, the package selected;
 - "part":    part height -> Parts tab, the part selected;
 - "count":   a tray / strip feeder that is empty or holds fewer parts than the job needs -> the refill dialog
              (ask_count / apply_count: parts in it now, switch it on again);
-- "measure": a package without body size -> measure it with the bottom camera (lumen.sizemeasure; Job Readiness
+- "measure": a package without body size -> measure it with the bottom camera (lumen.sizemeasure; Check job parts and feeders
              asks before the pick and before applying).
 OpenPnP's tables have a search field; a leftover search text would hide the row, so it is cleared first (as
 OpenPnP's own "show feeder for part" does).
@@ -98,16 +98,12 @@ def apply_count(f, part_id, left, switch_on):
         ", switched on" if switch_on else "" if f.isEnabled() else ", still switched off")
 
 
-def open_assign(scripting, part_id):
-    """Scripts > Lumen > Feeders on the tab Assign feeders with part_id selected."""
-    import os
-    from java.io import File
-    from java.util import HashMap
-    path = os.path.join(str(scripting.getScriptsDirectory()), "Lumen", "Feeders.py")
-    g = HashMap()
-    g.put("lumen_focus", {"tab": "assign", "part": part_id})
-    scripting.execute(File(path), g)
-    return "Feeders window, tab Assign feeders: %s selected" % part_id
+def open_assign(scripting, machine, gui, part_id):
+    """The Feeders window on the tab Assign feeders to new board, part_id selected (lib/lumen/feederswin.py; brings an
+    open Feeders window to the front)."""
+    from lumen import feederswin
+    feederswin.show(scripting, machine, gui, "assign", part_id)
+    return "Feeders window, tab Assign feeders to new board: %s selected" % part_id
 
 
 def next_problem(rows, at):

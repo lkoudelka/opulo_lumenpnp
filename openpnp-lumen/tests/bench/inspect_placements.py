@@ -12,7 +12,7 @@ class Tab(object):
 class G(object):
     def getJobTab(self):
         return Tab()
-g, cls = load_script("Placement_Inspection.py")
+g, cls = load_script("3 After job/Inspect placements.py")
 g["gui"] = G()
 d = g[cls]()
 d.only_placed.setSelected(False)
