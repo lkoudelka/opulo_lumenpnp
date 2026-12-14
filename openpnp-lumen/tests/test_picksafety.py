@@ -16,7 +16,7 @@ def check(name, cond, detail=""):
     print("  [%s] %s %s" % ("PASS" if cond else "FAIL", name, detail))
 
 
-from test_picksafety_lines import LINES as lines  # noqa: E402
+from picksafety_lines import LINES as lines  # noqa: E402
 r = ps.parse_log(lines, {"N1": "VAC1", "N2": "VAC2"})
 n1 = r["picks"]["N1"]
 check("picks per nozzle; a tip change drops the older picks of that nozzle", len(n1) == 5 and len(r["picks"]["N2"]) == 1,
