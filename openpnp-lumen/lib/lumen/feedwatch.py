@@ -95,15 +95,20 @@ def _ask(text):
 
 def _disable(hwid):
     """'Stop for this feeder': its own 'while feeding' option off."""
-    from lumen import feederopts
-    p = os.path.join(config_dir(), "lumen", "settings.json")
-    d = read_all()
-    feederopts.set_own(d, hwid, "watch", False)
-    tmp = p + ".tmp"
-    f = open(tmp, "w")
-    json.dump(d, f, indent=2, sort_keys=True)
-    f.close()
-    os.rename(tmp, p)
+    from lumen import feederopts, oppnp
+    lock = oppnp._settings_lock()                       # the same lock as every other settings.json writer
+    lock.lock()
+    try:
+        p = os.path.join(config_dir(), "lumen", "settings.json")
+        d = read_all()
+        feederopts.set_own(d, hwid, "watch", False)
+        tmp = p + ".tmp"
+        f = open(tmp, "w")
+        json.dump(d, f, indent=2, sort_keys=True)
+        f.close()
+        os.rename(tmp, p)
+    finally:
+        lock.unlock()
 
 
 def before_feed(machine, feeder, nozzle=None):
