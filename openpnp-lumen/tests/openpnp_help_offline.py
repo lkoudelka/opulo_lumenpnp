@@ -537,5 +537,60 @@ again = g_f["show"](Scr(), machine, G(), "unfeed")
 check("a second menu entry reuses the open window (no new window, its tab shown)",
       again is fw_obj and not Frame.instances and fw_obj.tabs.getSelectedIndex() == titles.index(g_f["TAB_TITLE"]["unfeed"]))
 g_f["open_window"] = _ow
+
+# bench 2026-12-16: on the Unfeed tab, Camera to feeder / Identify asked for a row although one was clicked
+msgs = []
+_smd = Pane.showMessageDialog
+Pane.showMessageDialog = classmethod(lambda cls, *a: msgs.append(unicode(a[1]) if len(a) > 1 else u""))
+pfs = [x["feeder"] for x in fw_obj.model.rows if x.get("photon")]
+uf = fw_obj.unfeed
+uf.model.rows = [{"uuid": "AA" * 12, "addr": 7, "feeder": pfs[0] if pfs else None, "name": "row with feeder", "sel": False,
+                  "movable": True, "state": "", "action": ""},
+                 {"uuid": "BB" * 12, "addr": 9, "feeder": None, "name": "slot 9 (not in OpenPnP)", "sel": False,
+                  "movable": True, "state": "", "action": ""}]
+uf.model.fireTableDataChanged()
+fw_obj.focus("unfeed")
+fw_obj.table.clearSelection()
+uf.table.setRowSelectionInterval(1, 1)
+del msgs[:]
+c = fw_obj.clicked()
+check("Unfeed tab: the clicked row of THIS tab is used (no 'click a row' message)",
+      c is not None and c["uuid"] == "BB" * 12 and c["addr"] == 9 and c["feeder"] is None and not msgs, (c, msgs))
+fw_obj.go_to()
+check("Unfeed tab: Camera to feeder on a feeder not set up in OpenPnP says why (no pick location)",
+      msgs and "not set up in OpenPnP" in msgs[-1], msgs[-1:])
+uf.table.clearSelection()
+del msgs[:]
+check("Unfeed tab, nothing clicked: asks for a row", fw_obj.clicked() is None and msgs and "Click a feeder row" in msgs[-1])
+fw_obj.focus("check")
+
+# bench 2026-12-16: the check's words and the unfed guard
+V = g_f["verdict"]
+base = {"pocket_dx": 0.02, "pocket_dy": 0.03, "part_at_pick": False}
+v1 = V(dict(base, next_part=1, empty_behind=0))
+v2 = V(dict(base, next_part=2, empty_behind=1))
+v3 = V(dict(base, next_part=2, empty_behind=1, pocket_dx=0.8), "unfed 3.0 mm")
+check("empty pick pocket + next part 1 pocket behind = OK (normal after a pick), not a fault", v1.startswith("OK") and "ready" in v1, v1)
+check("1 empty pocket before the next part: TAPE BEHIND, the next feed brings no part", v2.startswith("TAPE BEHIND") and "1 feed" in v2, v2)
+check("unfed tape: restore first, no 'Apply offset' offered", "RESTORE IT FIRST" in v3.upper() and "(Apply offset)" not in v3, v3)
+if pfs:
+    f0 = pfs[0]
+    hw = str(f0.getHardwareId()).upper()
+    uf.store.add(hw, 30, addr=7, name="test")
+    row0 = [x for x in fw_obj.model.rows if x["feeder"] is f0][0]
+    row0["res"] = {"pocket_dx": 0.5, "pocket_dy": 0.0}
+    for x in fw_obj.model.rows:
+        x["sel"] = x is row0
+    before = f0.getPickLocation()
+    del msgs[:]
+    _scd = Pane.showConfirmDialog
+    Pane.showConfirmDialog = classmethod(lambda cls, *a: 0)
+    fw_obj.apply()
+    Pane.showConfirmDialog = _scd
+    check("Apply offset refuses a feeder whose tape is unfed (pick location unchanged, says restore first)",
+          f0.getPickLocation().equals(before) and msgs and "restore them first" in msgs[-1], (fw_obj.unfed_text(f0), msgs[-1:]))
+    uf.store.forget(hw)
+    row0["sel"] = False
+Pane.showMessageDialog = _smd
 S.out.println("\n%d/%d checks passed" % (sum(results), len(results)))
 S.exit(0 if all(results) else 1)

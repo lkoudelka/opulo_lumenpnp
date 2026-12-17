@@ -108,8 +108,11 @@ try:
     bus.feeders[3].pos, bus.feeders[3].moves = 0, []
     bus.feeders[12].jam_after = 15
     res = u.run(u.Store(d), u.Mover(bus, bus.sleep, bus.clock), fl2, 30, False, 10, 0.0, lambda t: None, sleep=bus.sleep)
-    check("a feeder that cannot go further: 'could not reach', the other one goes on, the done distance saved",
-          res["BB"] == "move failed: could not reach" and res["AA"] == "ok" and u.Store(d).feeder("BB")["tenths"] == 10
+    st = u.Store(d).feeder("BB")
+    check("a feeder that cannot go further: 'could not reach' = UNCERTAIN (stopped part-way, bench 2026-12-15), "
+          "the other one goes on, the done distance saved and the feeder marked uncertain",
+          res["BB"].startswith("uncertain: could not reach") and res["AA"] == "ok" and st["tenths"] == 10
+          and st.get("uncertain")
           and u.Store(d).feeder("AA")["tenths"] == 30, (res, u.Store(d).feeder("BB")))
     calls = [0]
 

@@ -23,7 +23,12 @@ Whether a part sits in the pick pocket is detected on <b>white paper tape</b> on
 <p><b>Check the pick location</b> (tab <i>Check pick locations</i>)</p>
 <ol>
 <li><b>Check now:</b> tick feeders, <i>Check selected</i>. Result per feeder: part at pick, how far the pick
-location is from the pocket centre. A part already at pick sets OpenPnP's <i>Skip next feed</i>.</li>
+location is from the pocket centre. A part already at pick sets OpenPnP's <i>Skip next feed</i>.
+<b>An empty pocket at the pick location is normal</b>: OpenPnP feeds before every pick, so after a pick the next part
+waits one pocket behind (<i>ready</i>). <i>TAPE BEHIND</i>: more empty pockets before the next part - the next feeds
+bring nothing; feed the feeder (or let the job's pick retry do it). Do not move the pick location onto the part.
+<i>TAPE UNFED</i>: the tape is driven back (tab <i>Unfeed and restore tapes</i>) - restore it first; <i>Apply offset</i>
+skips such feeders.</li>
 <li><b>Correct:</b> <i>Apply offset to selected</i> moves the pick location onto the pocket centre (max 2 mm,
 read back, logged).</li>
 <li><b>By hand</b> (pocket NOT FOUND, looks wrong, or a tray / strip feeder): <i>Set offset by hand</i> opens the
@@ -544,7 +549,7 @@ moves - watch it in OpenPnP's camera view. <i>Check with the camera afterwards</
 must show no part left in the window,
 after a restore the part must be at the pick location (paper tape; clear / black tape: look at the photo). The same
 check as <i>Check pick locations &gt; Check selected</i>.</li>
-<li><b>Safety:</b> a move is never sent twice (a lost reply could mean it moved already): such a feeder is
+<li><b>Safety:</b> a move is never sent twice (a lost reply could mean it moved already), and a move the feeder reports as <i>could not reach</i> stopped part-way: such a feeder is
 <i>UNCERTAIN</i> - check with the camera, correct with <i>Back / Forward 0.5 mm</i>, then <i>Mark as ready</i> or
 <i>Restore</i>. Unfed feeders are disabled in OpenPnP until restored (tick box), so a job does not feed from them.
 <i>Stop</i> ends after the step in progress; the done distance is kept.</li></ul></p>
@@ -581,7 +586,9 @@ HELP["feeders"]["tips"].update({
                              "camera..., or type it (mm, 0.1 steps).",
     "Measure with camera...": "Tick ONE feeder with paper tape: the top camera looks behind its pick location, finds the "
                               "window edge and proposes the unfeed distance (camera motion only).",
-    "Step:": "Tape moved per command: short steps stay slow (the firmware drives each move at full power). Default 1 mm.",
+    "Step:": "Tape moved per command (the firmware drives each move at full power). Default 1 mm. Bench 15 Dec: at 1 mm "
+             "steps feeders stopped after 0-9 mm ('could not reach': firmware v1.0.7 takes the film up longer than it "
+             "unspools per step) - a longer step is being tested.",
     "Pause [s]:": "Wait between the steps (the tape settles). Default 0.6 s.",
     "one feeder at a time, top camera over its window (watch OpenPnP's camera view)": "Off: all ticked feeders step "
         "together (fast). On: feeder by feeder, the top camera over the moving window.",
