@@ -10,6 +10,12 @@ ms, MSB first) and the feeder does not listen while it moves; MOVE_FEED_STATUS 0
 drives back the distance + 1 mm, takes the film slack up and comes 1 mm forward again.  "Slow" therefore means short
 steps with pauses: a short move never reaches full speed (the drive ramps up over about 50 ms).
 
+Bench 2026-12-15, 24 feeders, 15 mm in 1 mm steps: every feeder stopped after 0-9 mm with status 2 "could not reach".
+Firmware v1.0.7 moveBackward(d): unspool film 30 ms per tenth, drive back d + 1 mm (timeout 50 ms per tenth), take
+the film slack up for a fixed 350 ms, drive 1 mm forward.  At 1 mm steps the film is taken up longer (350 ms) than
+unspooled (300 ms), so every step tightens the film until the tape cannot go back; longer steps unspool more film
+per take-up.  A "could not reach" after the move started means the tape stopped part-way: Uncertain, not "not moved".
+
 Safety: a move command is never repeated automatically (a lost reply could mean it moved already); such a feeder is
 marked "uncertain" and stopped.  The distance a feeder has been driven back is saved after every step
 (lumen/unfeed.json, per feeder UUID), so it can be put back also after OpenPnP was closed, the firmware changed or the
@@ -150,6 +156,9 @@ class Mover(object):
             if r is not None:
                 if r[0] == 0:
                     return True
+                if r[0] == 0x02:                         # the move ran and timed out: the tape stopped part-way
+                    raise Uncertain("could not reach: the tape stopped part-way (it may have moved up to the step "
+                                    "+ 1 mm; firmware v1.0.7 overshoots backward moves by 1 mm)")
                 raise RuntimeError("move failed: %s" % STATUS.get(r[0], "status 0x%02X" % r[0]))
             if self.clock() > deadline:
                 raise Uncertain("no answer after the move (%.1f s)" % (expected_s * 2.0 + 2.0))

@@ -331,10 +331,14 @@ class Unfeed(object):
                 if st.get("camera_check") and not self.cancel:
                     self.camera_checks([rows[u] for u in results if rows[u].get("feeder") is not None], forward)
                 bad = [u for u, r in results.items() if r != "ok"]
-                self.say("%s done: %d ok%s" % (word, len(results) - len(bad),
-                                                (", %d NOT: %s" % (len(bad), "; ".join("%s: %s" % (rows[u]["name"],
-                                                                                                results[u]) for u in bad)))
-                                                if bad else ""))
+                part = [u for u in bad if (self.store.feeder(u) or {}).get("tenths", 0) > 0
+                        or (self.store.feeder(u) or {}).get("uncertain")]
+                self.say("%s done: %d ok%s%s" % (
+                    word, len(results) - len(bad),
+                    (", %d NOT complete: %s" % (len(bad), "; ".join("%s: %s" % (rows[u]["name"], results[u]) for u in bad)))
+                    if bad else "",
+                    (". %d of them moved part of the way (saved; see the State column) and stay disabled until "
+                     "restored or marked as ready" % len(part)) if part and not forward else ""))
             except ERRORS as e:
                 self.say("%s FAILED: %s" % (word, e))
             finally:

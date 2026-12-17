@@ -255,18 +255,38 @@ def job_part_ids(gui):
     return set(unicode(pl.getPart().getId()) for bl, pl, placed in jobinfo.job_placements(job) if pl.getPart() is not None)
 
 
-def verdict(res):
+def verdict(res, unfed=None):
+    """Status text of one check.  unfed: text when the feeder's tape is driven back (Unfeed and restore tapes), e.g.
+    "unfed 3.0 mm" - then the tape is not where it feeds from, and the pick location must not be corrected.
+    The pocket at the pick location is EMPTY in the normal state: OpenPnP feeds before every pick, so the next
+    part waits one pocket behind (bench 2026-12-16: "no part in the pick pocket" read as a fault, the pick location
+    was moved onto the parts by hand)."""
+    if unfed:
+        pre = "TAPE %s - restore it first (Unfeed and restore tapes); do not move the pick location" % unfed.upper()
+    else:
+        pre = None
     if res.get("error"):
-        return "NOT FOUND: " + res["error"] + (" - use 'Set offset by hand'" if res.get("image") and res.get("upp") else "")
-    notes = []
+        txt = "NOT FOUND: " + res["error"] + (" - use 'Set offset by hand'" if res.get("image") and res.get("upp") and not unfed else "")
+        return pre + "; " + txt if pre else txt
+    notes = [pre] if pre else []
+    n, empty = res.get("next_part"), res.get("empty_behind") or 0
     if res.get("part_at_pick") is False:
-        notes.append("no part in the pick pocket")
+        if n == 1:
+            notes.append("ready: next part 1 pocket behind (normal after a pick; the next feed brings it)")
+        elif n is not None and n > 1:
+            notes.append("TAPE BEHIND: %d empty pocket(s) before the next part - the next %d feed(s) bring no part%s"
+                         % (n - 1, n - 1, "" if unfed else " (feed it %d x, or a job pick retry does it)" % (n - 1)))
+        elif empty:
+            notes.append("pocket at pick empty, no part seen behind it (%d empty pocket(s)): tape end?" % empty)
+        else:
+            notes.append("pocket at pick empty (normal after a pick)")
     elif res.get("part_at_pick") is None:
         notes.append("part presence not detected on this tape")
     d = (res["pocket_dx"] ** 2 + res["pocket_dy"] ** 2) ** 0.5
     if d > 0.15:
-        notes.append("pick %.2f mm off the pocket centre (Apply offset)" % d)
-    return "OK" if not notes else "; ".join(notes)
+        notes.append("pick %.2f mm off the pocket centre%s" % (d, "" if unfed else " (Apply offset)"))
+    ok = not unfed and d <= 0.15 and (res.get("part_at_pick") or n == 1)
+    return "OK" + ("; " + "; ".join(notes) if notes else "") if ok else "; ".join(notes)
 
 
 class PartCheck(object):
@@ -573,15 +593,34 @@ class PartCheck(object):
         self.info.setText("pick retry count 2 set for %d part(s) - save the configuration to keep it" % len(zero))
 
     # -- one feeder: go to / identify -----------------------------------------------------
+    def tab_key(self):
+        """Key (TABS) of the tab shown."""
+        title = str(self.tabs.getTitleAt(self.tabs.getSelectedIndex()))
+        return dict((t, k) for k, t in TABS).get(title)
+
     def clicked(self):
-        tab = self.tabs.getSelectedIndex()
-        if tab == 2:
+        """The row clicked in the tab shown, for Camera to feeder / Identify: {feeder, photon, job} (+ uuid, addr on
+        the Unfeed tab, where a feeder on the bus may not be set up in OpenPnP: feeder None)."""
+        tab = self.tab_key()
+        if tab == "assign":
             f = self.assign.selected_feeder()
             if f is None:
                 JOptionPane.showMessageDialog(self.frame, "Select a feeder in the lower list first.")
                 return None
             return {"feeder": f, "photon": hasattr(f, "getHardwareId"), "job": None}
-        t = self.opt_table if tab == 1 else self.table
+        if tab == "unfeed":                               # bench 2026-12-16: this tab's own table, not the first tab's
+            t = self.unfeed.table
+            i = t.getSelectedRow()
+            if i < 0:
+                JOptionPane.showMessageDialog(self.frame, "Click a feeder row first.")
+                return None
+            r = t.getModel().rows[t.convertRowIndexToModel(i)]
+            if str(r.get("uuid", "")).startswith("pbl-"):
+                JOptionPane.showMessageDialog(self.frame, "%s: in the bus loader - no LED, no pick location." % r["name"])
+                return None
+            return {"feeder": r.get("feeder"), "photon": True, "job": None, "uuid": r.get("uuid"), "addr": r.get("addr"),
+                    "name": r.get("name")}
+        t = self.opt_table if tab == "options" else self.table
         i = t.getSelectedRow()
         if i < 0:
             JOptionPane.showMessageDialog(self.frame, "Click a feeder row first.")
@@ -589,12 +628,17 @@ class PartCheck(object):
         return t.getModel().rows[t.convertRowIndexToModel(i)]
 
     def go_to(self):
-        if self.tabs.getSelectedIndex() == 0:
+        if self.tab_key() == "check":
             self.camera_row(self.table.getSelectedRow())
             return
         x = self.clicked()
-        if x is not None:
-            self.camera_to(x, "")
+        if x is None:
+            return
+        if x["feeder"] is None:
+            JOptionPane.showMessageDialog(self.frame, "%s is not set up in OpenPnP: no pick location to go to "
+                                          "(Identify blinks its LED)." % x.get("name"))
+            return
+        self.camera_to(x, "")
 
     def camera_step(self, d):
         """<< Previous / Next >>: the camera round over the rows shown in 'Check pick locations' (wraps round)."""
@@ -649,13 +693,22 @@ class PartCheck(object):
         if not x["photon"]:
             JOptionPane.showMessageDialog(self.frame, "%s is not a Photon feeder: no LED." % x["feeder"].getName())
             return
+        if x["feeder"] is None and x.get("addr") is None:
+            JOptionPane.showMessageDialog(self.frame, "%s is not on the bus now: scan first." % x.get("name"))
+            return
         if not oppnp.confirm_ready(machine, gui, self.frame, "Cannot identify"):
             return
+        name = x["feeder"].getName() if x["feeder"] is not None else x.get("name")
+
+        def blink():
+            if x["feeder"] is not None:
+                return feedercheck.identify(machine, x["feeder"])
+            return feedercheck.identify_uuid(machine, x["uuid"], x["addr"])   # on the bus, not set up in OpenPnP
 
         def work():
             try:
-                addr = oppnp.run_machine_task(machine, lambda: feedercheck.identify(machine, x["feeder"]))
-                oppnp.on_ui(lambda: self.info.setText("%s (address %d) is blinking" % (x["feeder"].getName(), addr)))
+                addr = oppnp.run_machine_task(machine, blink)
+                oppnp.on_ui(lambda: self.info.setText("%s (address %d) is blinking" % (name, addr)))
             except (Exception, JavaException) as e:
                 oppnp.on_ui(lambda: self.info.setText("identify failed: %s" % e))
         oppnp.in_background(work)
@@ -690,7 +743,7 @@ class PartCheck(object):
                     except (Exception, JavaException) as e:
                         res = {"error": str(e)}
                     x["res"] = res
-                    x["status"] = verdict(res)
+                    x["status"] = verdict(res, self.unfed_text(x["feeder"]))
                     if res.get("part_at_pick"):
                         x["feeder"].setFeedOptions(ReferenceFeeder.FeedOptions.SkipNext)
                         x["status"] += "; next feed SKIPPED (part already at pick)"
@@ -905,7 +958,12 @@ class PartCheck(object):
             dx, dy = o
             d = (dx * dx + dy * dy) ** 0.5
             warn = ("\n\nLarge move (%.1f mm): make sure the blue cross is on the pocket of THIS feeder, not of a "
-                    "neighbouring tape." % d) if d > 2.0 else ""
+                    "neighbouring tape. The pocket at the pick location is EMPTY after a pick (OpenPnP feeds before each "
+                    "pick): do not move the pick location onto the next part." % d) if d > 1.2 else ""
+            uf = self.unfed_text(f)
+            if uf:
+                warn = ("\n\nWARNING: the tape is %s (Unfeed and restore tapes). A pick location set now is wrong "
+                        "after the restore. Restore first, then set it." % uf) + warn
             if JOptionPane.showConfirmDialog(w, "Move the pick location of %s by %+.2f / %+.2f mm?%s" % (f.getName(), dx, dy, warn),
                                              "Set offset by hand", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION:
                 return
@@ -938,10 +996,31 @@ class PartCheck(object):
                                          self.frame)
         view.info.setText(text())
 
+    def unfed_text(self, f):
+        """'unfed 3.0 mm' / 'unfed, position uncertain' when Unfeed and restore tapes has this feeder's tape driven
+        back (lumen/unfeed.json), else None."""
+        try:
+            hw = f.getHardwareId() if hasattr(f, "getHardwareId") else None
+            e = self.unfeed.store.feeder(str(hw).upper()) if hw else None
+        except (Exception, JavaException):
+            return None
+        if not e:
+            return None
+        if e.get("uncertain"):
+            return "unfed, position uncertain"
+        return "unfed %.1f mm" % (e["tenths"] / 10.0) if e.get("tenths", 0) > 0 else None
+
     def apply(self):
         rows = [x for x in self.selected() if (x.get("res") or {}).get("pocket_dx") is not None]
+        unfed = [x for x in rows if self.unfed_text(x["feeder"])]
+        rows = [x for x in rows if x not in unfed]
+        if unfed:
+            JOptionPane.showMessageDialog(self.frame, "Not changed - the tape of these feeders is driven back (Unfeed and "
+                                          "restore tapes); restore them first, then check again:\n\n" + "\n".join(
+                                              "%s: %s" % (x["feeder"].getName(), self.unfed_text(x["feeder"])) for x in unfed))
         if not rows:
-            JOptionPane.showMessageDialog(self.frame, "Check the feeders first (rows with a measured pocket offset).")
+            if not unfed:
+                JOptionPane.showMessageDialog(self.frame, "Check the feeders first (rows with a measured pocket offset).")
             return
         txt = "\n".join("%s: move pick %+.2f / %+.2f mm" % (x["feeder"].getName(), x["res"]["pocket_dx"], x["res"]["pocket_dy"])
                         for x in rows)

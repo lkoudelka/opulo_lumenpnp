@@ -66,12 +66,36 @@ def check_feeder(machine, feeder, save_dir=None):
             res["parts_visible"] = len([q for q in r["pockets"] if q["part"]])
             res["pockets"] = len(r["pockets"])
             res["scores"] = [q["score"] for q in r["pockets"]]
+            nxt = next_part(r["pockets"], (e["x"], e["y"]), nose_sign(pick.getY(), {"holes": holes, "pocket_px": (e["x"], e["y"])}),
+                            u, r.get("pitch_mm") or pitch or 4.0)
+            res["next_part"], res["empty_behind"] = nxt
     res["tape"] = "paper" if not r.get("error") else "clear/black (part presence not detected)"
     if save_dir:
         tag = str(feeder.getHardwareId()) if hasattr(feeder, "getHardwareId") and feeder.getHardwareId() else feeder.getName()
         res["image"] = _save(img, r, save_dir, "slot%s-%s" % (res.get("slot", "x"), "".join(c for c in tag if c.isalnum())),
                              holes, res.get("pocket_px"))
     return res
+
+
+def next_part(pockets, pick_px, sign, upp, pitch_mm):
+    """Where the next part is, counted in pockets from the pick pocket back along the tape (pure).
+    pockets: [{"x", "y", "part"}] (px), pick_px: the pick pocket (px), sign: nose_sign (+1: behind = down in the
+    picture), upp: mm per px.  Returns (n, empty): n = 0 part at pick, 1 the next pocket behind (the normal state
+    after a pick: OpenPnP feeds before each pick), k = k-1 empty pockets before it, None = no part seen in the
+    photo; empty = the empty pockets seen behind the pick pocket before the first part (or all, when none)."""
+    col = [q for q in pockets or [] if abs(q["x"] - pick_px[0]) * upp < 0.6]
+    at = [q for q in col if abs(q["y"] - pick_px[1]) * upp < 0.3]
+    if at and at[0].get("part"):
+        return 0, 0
+    behind = sorted([q for q in col if (q["y"] - pick_px[1]) * sign * upp >= 0.3],
+                    key=lambda q: (q["y"] - pick_px[1]) * sign)
+    empty = 0
+    for q in behind:
+        if q.get("part"):
+            d = (q["y"] - pick_px[1]) * sign * upp
+            return max(1, int(round(d / float(pitch_mm or 4.0)))), empty
+        empty += 1
+    return None, empty
 
 
 def _save(img, r, save_dir, name, holes=None, pocket=None):
@@ -312,14 +336,20 @@ IDENTIFY_FEEDER = 0xC1
 def identify(machine, feeder, transport=None):
     """Photon IDENTIFY_FEEDER (0xC1 + UUID): the feeder blinks its LED white 3 times.  No motion.
     Works with every Photon firmware.  Returns the slot address."""
-    from lumen import oppnp, photon
-    hw = str(feeder.getHardwareId())
-    uuid = [int(hw[i:i + 2], 16) for i in range(0, 24, 2)]
     if hasattr(feeder, "findSlotAddress") and feeder.getSlotAddress() is None:
         feeder.findSlotAddress()
     addr = feeder.getSlotAddress()
     if addr is None:
         raise RuntimeError("slot address of %s not known (feeder not on the bus?)" % feeder.getName())
+    return identify_uuid(machine, str(feeder.getHardwareId()), addr, transport)
+
+
+def identify_uuid(machine, hw, addr, transport=None):
+    """IDENTIFY_FEEDER by UUID (24 hex) at a slot address: also for a feeder on the bus that is not set up in OpenPnP
+    (Unfeed and restore tapes lists every feeder found by the scan).  Returns the address."""
+    from lumen import oppnp, photon
+    hw = str(hw)
+    uuid = [int(hw[i:i + 2], 16) for i in range(0, 24, 2)]
     bus = photon.Bus(transport or oppnp.ActuatorTransport(machine))
     r = bus.transact(int(addr), IDENTIFY_FEEDER, uuid, retries=1)
     if not r or r[0] != 0:
