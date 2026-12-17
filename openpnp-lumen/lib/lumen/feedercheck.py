@@ -70,6 +70,9 @@ def check_feeder(machine, feeder, save_dir=None):
                             u, r.get("pitch_mm") or pitch or 4.0)
             res["next_part"], res["empty_behind"] = nxt
     res["tape"] = "paper" if not r.get("error") else "clear/black (part presence not detected)"
+    # pitch 8 mm and more: a pocket every 2nd (3rd ...) hole gap - from the holes alone the centre may be the web
+    # between two pockets (bench 2026-12-16, slot 2, 16 mm embossed tape: Apply offset moved the pick onto the web)
+    res["ambiguous"] = bool(not res.get("error") and (pitch or 4.0) > 4.0 and res["part_at_pick"] is None)
     if save_dir:
         tag = str(feeder.getHardwareId()) if hasattr(feeder, "getHardwareId") and feeder.getHardwareId() else feeder.getName()
         res["image"] = _save(img, r, save_dir, "slot%s-%s" % (res.get("slot", "x"), "".join(c for c in tag if c.isalnum())),

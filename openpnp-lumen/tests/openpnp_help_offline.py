@@ -573,6 +573,9 @@ v3 = V(dict(base, next_part=2, empty_behind=1, pocket_dx=0.8), "unfed 3.0 mm")
 check("empty pick pocket + next part 1 pocket behind = OK (normal after a pick), not a fault", v1.startswith("OK") and "ready" in v1, v1)
 check("1 empty pocket before the next part: TAPE BEHIND, the next feed brings no part", v2.startswith("TAPE BEHIND") and "1 feed" in v2, v2)
 check("unfed tape: restore first, no 'Apply offset' offered", "RESTORE IT FIRST" in v3.upper() and "(Apply offset)" not in v3, v3)
+v4 = V(dict(base, part_at_pick=None, pocket_dy=1.12, ambiguous=True, configured_pitch=8))
+check("8 mm pitch, no pocket seen (bench slot 2): no 'Apply offset', look at the photo",
+      "web between two pockets" in v4 and "(Apply offset)" not in v4, v4)
 if pfs:
     f0 = pfs[0]
     hw = str(f0.getHardwareId()).upper()

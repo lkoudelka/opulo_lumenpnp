@@ -283,7 +283,10 @@ def verdict(res, unfed=None):
     elif res.get("part_at_pick") is None:
         notes.append("part presence not detected on this tape")
     d = (res["pocket_dx"] ** 2 + res["pocket_dy"] ** 2) ** 0.5
-    if d > 0.15:
+    if res.get("ambiguous") and d > 0.15:
+        notes.append("pick %.2f mm off the hole-based centre, but on %s mm pitch that may be the web between two "
+                     "pockets: look at the photo, Set offset by hand if needed" % (d, res.get("configured_pitch")))
+    elif d > 0.15:
         notes.append("pick %.2f mm off the pocket centre%s" % (d, "" if unfed else " (Apply offset)"))
     ok = not unfed and d <= 0.15 and (res.get("part_at_pick") or n == 1)
     return "OK" + ("; " + "; ".join(notes) if notes else "") if ok else "; ".join(notes)
@@ -1013,7 +1016,12 @@ class PartCheck(object):
     def apply(self):
         rows = [x for x in self.selected() if (x.get("res") or {}).get("pocket_dx") is not None]
         unfed = [x for x in rows if self.unfed_text(x["feeder"])]
-        rows = [x for x in rows if x not in unfed]
+        amb = [x for x in rows if x not in unfed and x["res"].get("ambiguous")]
+        rows = [x for x in rows if x not in unfed and x not in amb]
+        if amb:
+            JOptionPane.showMessageDialog(self.frame, "Not changed - pitch 8 mm or more and no pocket seen: the hole-based "
+                                          "centre may be the web between two pockets. Look at the photo and use Set offset "
+                                          "by hand:\n\n" + "\n".join(x["feeder"].getName() for x in amb))
         if unfed:
             JOptionPane.showMessageDialog(self.frame, "Not changed - the tape of these feeders is driven back (Unfeed and "
                                           "restore tapes); restore them first, then check again:\n\n" + "\n".join(
