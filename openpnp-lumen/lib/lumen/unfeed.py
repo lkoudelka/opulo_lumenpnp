@@ -166,10 +166,11 @@ class Mover(object):
 
 
 def run(store, mover, feeders, total_tenths, forward, step_tenths, pause_s, log=print, cancelled=lambda: False,
-        progress=None, sleep=time.sleep, together=True):
+        progress=None, sleep=time.sleep, together=True, top_up=False):
     """Drive feeders [{"uuid", "addr", "name", "part"}] by total_tenths (unfeed: back, forward=False) or, for a
     restore, each by its saved distance (total_tenths None).  together: every step on all feeders at once (they move
-    in parallel), else feeder by feeder.  The store is updated after every confirmed step.  Returns {uuid: "ok" |
+    in parallel), else feeder by feeder.  top_up (unfeed): a feeder already partly back (a stopped or failed unfeed,
+    single steps) goes only the rest of the way to total_tenths.  The store is updated after every confirmed step.  Returns {uuid: "ok" |
     error text}."""
     sign = 1 if forward else -1
     todo = {}
@@ -177,6 +178,9 @@ def run(store, mover, feeders, total_tenths, forward, step_tenths, pause_s, log=
         if total_tenths is None:
             saved = (store.feeder(f["uuid"]) or {}).get("tenths", 0)
             todo[f["uuid"]] = plan_steps(saved, step_tenths)
+        elif top_up and not forward:
+            saved = (store.feeder(f["uuid"]) or {}).get("tenths", 0)
+            todo[f["uuid"]] = plan_steps(max(0, total_tenths - saved), step_tenths)
         else:
             todo[f["uuid"]] = plan_steps(total_tenths, step_tenths)
     result = dict((f["uuid"], "ok") for f in feeders)
