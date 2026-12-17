@@ -157,8 +157,10 @@ class Unfeed(object):
             if uid not in seen:
                 f = op.get(uid)
                 rows.append({"uuid": uid, "addr": None, "feeder": f, "movable": False, "sel": False,
-                             "name": (f.getName() if f is not None else e.get("name") or uid) + " - NOT ON THE BUS",
-                             "part": e.get("part"), "action": "scan the bus after putting it back"})
+                             "name": (f.getName() if f is not None else e.get("name") or uid)
+                             + (" - NOT ON THE BUS" if found is not None else " - bus not scanned yet"),
+                             "part": e.get("part"),
+                             "action": "scan the bus after putting it back" if found is not None else "press Scan"})
         for x in rows:
             if not x["uuid"].startswith("pbl-"):
                 x["state"] = self.state_text(x["uuid"])
@@ -260,17 +262,27 @@ class Unfeed(object):
             if not st.get("distance_mm") or st["distance_mm"] <= 0:
                 JOptionPane.showMessageDialog(self.frame, "Set the unfeed distance first (Measure with camera...).")
                 return
-            todo = [x for x in rows if x["uuid"] not in unfed]
-            skip = [x for x in rows if x["uuid"] in unfed]
+            goal = unfeed.tenths(st["distance_mm"])
+            # partly back (a stopped / could-not-reach unfeed, single steps): the rest of the way (bench 2026-12-17:
+            # parts still open in the window, Unfeed refused "unfed already")
+            todo = [x for x in rows if (unfed.get(x["uuid"]) or {}).get("tenths", 0) < goal]
+            skip = [x for x in rows if x not in todo]
+            part = [x for x in todo if x["uuid"] in unfed]
             if not todo:
-                JOptionPane.showMessageDialog(self.frame, "The ticked feeders are unfed already (Restore them first).")
+                JOptionPane.showMessageDialog(self.frame, "The ticked feeders are back %.1f mm or more already. Use "
+                                              "Step back for more, or Restore." % st["distance_mm"])
                 return
             msg = ("Unfeed %d feeder(s): tape driven BACK %.1f mm in steps of %.1f mm with %.1f s pause%s.\n"
-                   "The parts in the window go under the cover; Restore brings them back.%s%s" % (
+                   "The parts in the window go under the cover; Restore brings them back.%s%s%s" % (
                        len(todo), st["distance_mm"], st["step_mm"], st["pause_s"],
                        ", one feeder at a time with the camera over it" if st["one_by_one"] else ", all together",
                        "\nThe feeders are disabled in OpenPnP until restored." if st["disable_in_openpnp"] else "",
-                       "\n\nAlready unfed, left as they are: %d" % len(skip) if skip else ""))
+                       "\n\nPartly back already, only the rest of the way: %s" % ", ".join(
+                           "%s (%.1f mm back%s)" % (x["name"], unfed[x["uuid"]].get("tenths", 0) / 10.0,
+                                                    ", uncertain" if unfed[x["uuid"]].get("uncertain") else "")
+                           for x in part) if part else "",
+                       "\n\nBack %.1f mm or more already, left as they are: %d" % (st["distance_mm"], len(skip))
+                       if skip else ""))
         if JOptionPane.showConfirmDialog(self.frame, msg, "Restore" if forward else "Unfeed",
                                          JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION:
             return
@@ -296,7 +308,7 @@ class Unfeed(object):
                 if st.get("one_by_one") and rows[group[0]["uuid"]].get("feeder") is not None:
                     feedercheck.go_to(machine, rows[group[0]["uuid"]]["feeder"])
                 return unfeed.run(self.store, mover, group, total_tenths, forward, step, st["pause_s"], self.log,
-                                  cancelled=lambda: self.cancel, progress=progress)
+                                  cancelled=lambda: self.cancel, progress=progress, top_up=(word == "unfeed"))
             return oppnp.run_machine_task(machine, task)
 
         def work():
@@ -306,8 +318,10 @@ class Unfeed(object):
                     for x in todo:
                         f = x.get("feeder")
                         if f is not None:
-                            self.store.add(x["uuid"], 0, was_enabled=enabled_flag(f), name=x["name"],
-                                           part=x.get("part"), addr=x["addr"])
+                            # a partly unfed feeder is disabled already: keep what it was before the first unfeed
+                            was = (self.store.feeder(x["uuid"]) or {}).get("was_enabled")
+                            self.store.add(x["uuid"], 0, was_enabled=enabled_flag(f) if was is None else was,
+                                           name=x["name"], part=x.get("part"), addr=x["addr"])
                             f.setEnabled(False)
                 self.say("%s: %d feeder(s) ..." % (word, len(feeders)))
                 groups = [[f] for f in feeders] if st.get("one_by_one") else [feeders]

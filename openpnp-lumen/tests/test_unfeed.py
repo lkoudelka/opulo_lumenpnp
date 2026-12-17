@@ -126,6 +126,24 @@ try:
     check("Stop: ends after the step in progress, the rest reported, the done distance saved",
           res["AA"].startswith("stopped (2.0 mm") and st4.feeder("AA")["tenths"] == 20, (res, st4.feeder("AA")))
 
+    print("unfeed again after a partial one (bench 2026-12-17, slot 15)")
+    st5 = u.Store(tempfile.mkdtemp(dir=d))
+    bus.feeders[3].pos, bus.feeders[3].moves = 0, []
+    st5.add("AA", 25, uncertain="back 0.5 mm step could not reach")
+    res = u.run(st5, u.Mover(bus, bus.sleep, bus.clock), fl2[:1], 40, False, 10, 0.0, lambda t: None,
+                sleep=bus.sleep, top_up=True)
+    check("top_up: a feeder 2.5 mm back goes only the rest (1.5 mm) to 4.0 mm, stays marked uncertain",
+          res["AA"] == "ok" and bus.feeders[3].moves == [-10, -5] and st5.feeder("AA")["tenths"] == 40
+          and st5.feeder("AA").get("uncertain"), (res, bus.feeders[3].moves, st5.feeder("AA")))
+    bus.feeders[3].moves = []
+    res = u.run(st5, u.Mover(bus, bus.sleep, bus.clock), fl2[:1], 40, False, 10, 0.0, lambda t: None,
+                sleep=bus.sleep, top_up=True)
+    check("top_up: already at the distance -> no move", res["AA"] == "ok" and bus.feeders[3].moves == [],
+          bus.feeders[3].moves)
+    res = u.run(st5, u.Mover(bus, bus.sleep, bus.clock), fl2[:1], 5, False, 5, 0.0, lambda t: None, sleep=bus.sleep)
+    check("without top_up (Step back): the full 0.5 mm, whatever is saved", bus.feeders[3].moves == [-5]
+          and st5.feeder("AA")["tenths"] == 45, bus.feeders[3].moves)
+
     print("cover edge in the picture")
     rows = [200.0] * 400 + [40.0] * 100
     check("edge: first dark rows after the tape, going down", u.find_edge(rows, 100, 1, 94.0) == 400)

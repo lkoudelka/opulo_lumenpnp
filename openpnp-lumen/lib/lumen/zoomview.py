@@ -23,7 +23,7 @@ class _G(object):
     """Graphics2D calls through the public interface (Java 17 module access from Jython)."""
 
     def __init__(self, g):
-        self._g = g
+        self._g = g._g if isinstance(g, _G) else g
 
     def __getattr__(self, name):
         m = getattr(Graphics2D, name)
@@ -222,7 +222,7 @@ class ImageView(JPanel):
             g.scale(s, s)
             draw_picture(graphics, self.image, self.shrunk, s * self.zp.scale())
             if self.overlay is not None:
-                self.overlay(graphics, s * self.zp.scale())
+                self.overlay(_G(graphics), s * self.zp.scale())   # wrapped: Java 17 blocks SunGraphics2D
             if self.rect is not None:
                 x0, y0, x1, y1 = self.rect
                 g.setColor(Color(255, 0, 255))

@@ -153,12 +153,29 @@ check("unfeed: the OpenPnP feeders disabled while unfed", not flag(op[3]) and no
 check("state shown: '3.0 mm back since ...'", all(x["state"].startswith("3.0 mm back since") for x in ui.model.rows),
       [x["state"] for x in ui.model.rows])
 ui.go(False)
-check("unfeed again refused: already unfed", "unfed already" in Pane.messages[-1], Pane.messages[-1:])
+check("unfeed again at the same distance: nothing to do (back 3.0 mm already)",
+      "3.0 mm or more already" in Pane.messages[-1], Pane.messages[-1:])
+ui.dist.setText("4.0")
+n0 = len(Pane.messages)
+ui.go(False)
+wait(ui)
+key = lambda a: [k for k in ui.store.data["feeders"] if k.lower() == photon.to_hex(UUIDS[a]).lower()][0]
+pos = dict((a, sim.feeders[a]["pos"]) for a in UUIDS)
+check("unfeed partly unfed feeders (bench 2026-12-17): only the rest, 1.0 mm, to 4.0 mm; still disabled, "
+      "'enabled before' kept", pos == {3: -40, 7: -40, 9: -40} and sim.feeders[3]["moves"][-1:] == [-10]
+      and len(sim.feeders[3]["moves"]) == 4 and not flag(op[3]) and ui.store.feeder(key(3)).get("was_enabled"),
+      (pos, sim.feeders[3]["moves"], ui.store.feeder(key(3))))
+check("confirmation lists the partly unfed feeders", any("only the rest of the way" in m for m in Pane.messages[n0:]),
+      Pane.messages[n0:])
+ui.dist.setText("3.0")
+for a in UUIDS:                                     # back to 3.0 mm, as the restart part below expects
+    ui.store.add(key(a), -10)
+    sim.feeders[a]["pos"] += 10
 
 # OpenPnP closed and opened again, feeder 7 moved to slot 12 meanwhile
 ui2 = make()
-check("after a restart, before a scan: the unfed feeders listed as NOT ON THE BUS",
-      len(ui2.model.rows) == 3 and all("NOT ON THE BUS" in x["name"] for x in ui2.model.rows), [x["name"] for x in ui2.model.rows])
+check("after a restart, before a scan: the unfed feeders listed as 'bus not scanned yet' (not 'NOT ON THE BUS')",
+      len(ui2.model.rows) == 3 and all("bus not scanned yet" in x["name"] for x in ui2.model.rows), [x["name"] for x in ui2.model.rows])
 sim.feeders[12] = sim.feeders.pop(7)
 ui2.store.settings()["scan_last"] = 15
 ui2.scan()

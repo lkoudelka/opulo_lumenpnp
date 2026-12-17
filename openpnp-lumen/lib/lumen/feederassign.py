@@ -359,9 +359,9 @@ class FeederAssign(object):
                     bw, bh = body[0] / upp[0], body[1] / upp[1]
                     shape = AffineTransform.getRotateInstance(-math.radians(rot), w / 2.0, h / 2.0).createTransformedShape(
                         Rectangle2D.Double(w / 2.0 - bw / 2, h / 2.0 - bh / 2, bw, bh))
-                    Graphics2D.setColor(g, Color(255, 215, 0))
-                    Graphics2D.setStroke(g, BasicStroke(float(2.0 / k)))
-                    Graphics2D.draw(g, shape)
+                    g.setColor(Color(255, 215, 0))
+                    g.setStroke(BasicStroke(float(2.0 / k)))
+                    g.draw(shape)
             job = ("<b>Job part:</b> %s (%s), read as %s" % (x["id"], short(x["refs"], 6), pm.summary(x["desc"]))) \
                 if x is not None else "<b>Job part:</b> -"
             html = ("<b>%s</b>: <b>feeder part</b> %s, read as %s<br>%s<br>"
